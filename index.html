@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111d30"><title>Shahanshah PMS & Restaurant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="authView" class="auth-wrap">
+  <div class="auth-brand"><div class="brand-symbol">S</div><div><b>SHAHANSHAH</b><small>HOTEL · RESTAURANT · MANAGEMENT</small></div></div>
+  <div class="auth-card">
+    <div class="auth-kicker">WELCOME TO YOUR WORKSPACE</div><h1>Run your hospitality<br><em>with confidence.</em></h1>
+    <p class="muted">Sign in to manage your hotel, restaurant, team and business data in one place.</p>
+    <form id="authForm">
+      <label>Email address<input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email" required></label>
+      <label>Password<input id="authPassword" type="password" placeholder="At least 6 characters" autocomplete="current-password" minlength="6" required></label>
+      <div class="auth-row"><label class="remember"><input id="rememberMe" type="checkbox" checked> Keep me signed in</label><button type="button" class="text-btn" id="forgotBtn">Forgot password?</button></div>
+      <button class="primary-btn full" id="authSubmit">Sign in</button>
+    </form>
+    <p class="switch-auth"><span id="switchText">New to Shahanshah?</span> <button id="switchBtn" class="text-btn">Create account</button></p>
+    <div id="authMessage" class="message" aria-live="polite"></div>
+  </div>
+  <div class="auth-foot">SECURE ACCOUNT ACCESS · YOUR BUSINESS DATA IS PRIVATE</div>
+</div>
+<div id="appView" class="app hidden">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-brand"><div class="brand-symbol">S</div><div><b>SHAHANSHAH</b><small>MANAGEMENT SUITE</small></div></div>
+    <div class="property-chip"><span class="online-dot"></span><span id="propertyLabel">My Property</span></div>
+    <div class="nav-caption">OVERVIEW</div>
+    <button class="nav-item active" data-page="dashboard"><span>▦</span>Dashboard</button>
+    <div class="nav-caption">HOTEL OPERATIONS</div>
+    <button class="nav-item" data-page="bookings"><span>▣</span>Reservations</button>
+    <button class="nav-item" data-page="rooms"><span>⌂</span>Rooms & housekeeping</button>
+    <button class="nav-item" data-page="guests"><span>♙</span>Guests</button>
+    <div class="nav-caption">RESTAURANT OPERATIONS</div>
+    <button class="nav-item" data-page="pos"><span>▤</span>Restaurant POS</button>
+    <button class="nav-item" data-page="kitchen"><span>♨</span>Kitchen orders</button>
+    <button class="nav-item" data-page="menu"><span>☷</span>Food menu</button>
+    <button class="nav-item" data-page="inventory"><span>▥</span>Food inventory</button>
+    <button class="nav-item" data-page="tables"><span>▦</span>Restaurant tables</button>
+    <div class="nav-caption">BUSINESS</div>
+    <button class="nav-item" data-page="billing"><span>₹</span>Billing & payments</button>
+    <button class="nav-item" data-page="reports"><span>◫</span>Reports</button>
+    <button class="nav-item" data-page="settings"><span>⚙</span>Settings & data</button>
+    <div class="sidebar-bottom"><span class="sync-dot"></span><span id="syncLabel">Checking data connection…</span></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div class="top-left"><button id="menuToggle" class="menu-toggle">☰</button><div><h2 id="pageTitle">Dashboard</h2><p id="pageSubtitle">Your business at a glance</p></div></div>
+      <div class="top-right"><span class="save-state" id="saveState">● Saved</span><button class="icon-btn" id="manualSave" title="Save data now">↥</button><div class="profile"><div class="avatar" id="userAvatar">U</div><div class="profile-info"><b id="userName">Account</b><small id="userEmail"></small></div></div><button id="signOutBtn" class="signout">Sign out</button></div>
+    </header>
+    <section id="page" class="page"></section>
+  </main>
+</div>
+<div id="modalHost"></div><div id="toastHost"></div>
+<script type="module" src="app.js"></script>
+</body></html>
