@@ -10,6 +10,7 @@ const date=()=>new Date().toISOString().slice(0,10), money=n=>"₹"+Number(n||0)
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const initial={propertyName:"My Property",propertyAddress:"",propertyPhone:"",rooms:Array.from({length:12},(_,i)=>({id:String(101+i),type:["Deluxe King","Superior Twin","Executive Suite","Standard"][i%4],price:[4200,3600,6800,2800][i%4],status:i<5?"Occupied":"Available"})),guests:[],bookings:[],menu:[{id:"m1",name:"Paneer Tikka",category:"Starters",price:280,stock:18,active:true},{id:"m2",name:"Butter Chicken",category:"Main Course",price:420,stock:14,active:true},{id:"m3",name:"Dal Makhani",category:"Main Course",price:320,stock:20,active:true},{id:"m4",name:"Veg Biryani",category:"Rice & Biryani",price:260,stock:16,active:true},{id:"m5",name:"Masala Chai",category:"Beverages",price:80,stock:40,active:true}],orders:[],inventory:[{id:"i1",name:"Paneer",unit:"kg",qty:8,min:3},{id:"i2",name:"Chicken",unit:"kg",qty:12,min:4}],tables:Array.from({length:20},(_,i)=>({id:i+1,seats:i<6?2:i<16?4:6,status:"Available"}))};
 let data=structuredClone(initial),auth=null,db=null,user=null,signup=false,cart=[],active="dashboard",selectedTable="";
+function ensureTwentyTables(){if(!Array.isArray(data.tables))data.tables=[];for(let id=1;id<=20;id++){if(!data.tables.some(t=>String(t.id)===String(id)))data.tables.push({id,seats:id<=6?2:id<=16?4:6,status:"Available"})}}
 const notify=s=>{$("#toastHost").innerHTML='<div class="toast">'+safe(s)+'</div>';setTimeout(()=>$("#toastHost").innerHTML="",2500)};
 const saveLabel=s=>$("#saveState").textContent="● "+s;
 const store=()=>user&&localStorage.setItem("shahanshah-"+user.uid,JSON.stringify(data));
@@ -32,6 +33,7 @@ async function enter(u){
   try{
     const local=localStorage.getItem(localKey);
     if(local)data={...structuredClone(initial),...JSON.parse(local)};
+    ensureTwentyTables();
   }catch(e){console.warn("Local workspace recovery failed",e)}
   $("#propertyLabel").textContent=data.propertyName||"My Property";
   $("#syncLabel").textContent="Loading cloud data…";
@@ -41,6 +43,7 @@ async function enter(u){
     if(snap.exists()){
       const cloud=snap.data()?.data;
       if(cloud&&typeof cloud==="object")data={...structuredClone(initial),...cloud};
+    ensureTwentyTables();
     }else{
       await save();
     }
