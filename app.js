@@ -1,7 +1,7 @@
 // Shahanshah PMS — Firebase email authentication + hotel/restaurant workspace.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged, getIdToken } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig={apiKey:"AIzaSyBExiYEbGBH-FPSPhHe9ZSp2TVN8EHbIrU",authDomain:"shanshah-pms.firebaseapp.com",projectId:"shanshah-pms",storageBucket:"shanshah-pms.firebasestorage.app",messagingSenderId:"166829896312",appId:"1:166829896312:web:8d5a14eacb394376c6f38d",measurementId:"G-8VYQ80T53Z"};
 const configured=!Object.values(firebaseConfig).some(v=>String(v).includes("YOUR_"));
@@ -9,7 +9,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const date=()=>new Date().toISOString().slice(0,10), money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const initial={propertyName:"My Property",propertyAddress:"",propertyPhone:"",rooms:[],guests:[],bookings:[],menu:[],orders:[],inventory:[],tables:[]};
-let data=structuredClone(initial),auth=null,db=null,user=null,signup=false,cart=[],active="dashboard",selectedTable="";
+let data=structuredClone(initial),auth=null,db=null,user=null,signup=false,cart=[],active="dashboard",selectedTable="",unsubscribeWorkspace=null;
 function normalizeWorkspace(){for(const key of ["rooms","guests","bookings","menu","orders","inventory","tables"])if(!Array.isArray(data[key]))data[key]=[]}
 const notify=s=>{$("#toastHost").innerHTML='<div class="toast">'+safe(s)+'</div>';setTimeout(()=>$("#toastHost").innerHTML="",2500)};
 const saveLabel=s=>$("#saveState").textContent="● "+s;
@@ -69,6 +69,25 @@ async function enter(u){
     $("#propertyLabel").textContent=data.propertyName||"My Property";
     $("#syncLabel").textContent="Cloud data synced";
     render("dashboard");
+    // Keep this account's workspace live across devices. The UID-scoped path
+    // ensures one account never subscribes to another account's records.
+    if(unsubscribeWorkspace)unsubscribeWorkspace();
+    unsubscribeWorkspace=onSnapshot(doc(db,"accounts",u.uid,"workspace","main"),snap=>{
+      if(!snap.exists())return;
+      // Do not replace edits that are still waiting in the debounce queue.
+      if(window._saveTimer)return;
+      const cloud=snap.data()?.data;
+      if(cloud&&typeof cloud==="object"){
+        data={...structuredClone(initial),...cloud};
+        normalizeWorkspace();
+        $("#propertyLabel").textContent=data.propertyName||"My Property";
+        $("#syncLabel").textContent="Live sync · cloud updated";
+        render(active);
+      }
+    },err=>{
+      console.error("Live workspace sync failed",err);
+      $("#syncLabel").textContent="Live sync unavailable · local data kept";
+    });
   }catch(e){
     console.error("Cloud workspace load failed",e);
     $("#syncLabel").textContent="Cloud unavailable · local recovery";
