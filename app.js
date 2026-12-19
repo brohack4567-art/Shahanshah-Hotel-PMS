@@ -43,7 +43,7 @@ async function enter(u){
     if(snap.exists()){
       const cloud=snap.data()?.data;
       if(cloud&&typeof cloud==="object")data={...structuredClone(initial),...cloud};
-    ensureTwentyTables();
+    normalizeWorkspace();
     }else{
       await save();
     }
