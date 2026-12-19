@@ -19,7 +19,40 @@ function authError(e){return ({ "auth/invalid-credential":"Email or password is 
 $("#switchBtn").onclick=()=>{signup=!signup;$("#authSubmit").textContent=signup?"Create account":"Sign in";$("#switchText").textContent=signup?"Already registered?":"New to Shahanshah?";$("#switchBtn").textContent=signup?"Sign in":"Create account";$("#authMessage").textContent=""};
 $("#authForm").onsubmit=async e=>{e.preventDefault();if(!auth){$("#authMessage").textContent="Firebase is not configured. Add your Firebase web config in app.js; see README.md.";return}try{const email=$("#authEmail").value.trim(),pw=$("#authPassword").value;if(signup)await createUserWithEmailAndPassword(auth,email,pw);else await signInWithEmailAndPassword(auth,email,pw)}catch(err){$("#authMessage").textContent=authError(err)}};
 $("#forgotBtn").onclick=async()=>{if(!auth||!$("#authEmail").value.trim()){ $("#authMessage").textContent="Enter your email first.";return}try{await sendPasswordResetEmail(auth,$("#authEmail").value.trim());$("#authMessage").textContent="Password reset email sent."}catch(e){$("#authMessage").textContent=authError(e)}};
-async function enter(u){user=u;$("#authView").classList.add("hidden");$("#appView").classList.remove("hidden");const display=u.email.split("@")[0];$("#userName").textContent=display;$("#userEmail").textContent=u.email;$("#userAvatar").textContent=display[0].toUpperCase();$("#propertyLabel").textContent=data.propertyName;$("#syncLabel").textContent="Loading cloud data…";try{const snap=await getDoc(doc(db,"accounts",u.uid,"workspace","main"));if(snap.exists())data={...structuredClone(initial),...snap.data().data};else await save();}catch(e){const local=localStorage.getItem("shahanshah-"+u.uid);if(local)data={...structuredClone(initial),...JSON.parse(local)};$("#syncLabel").textContent="Local recovery mode"}render("dashboard")}
+async function enter(u){
+  user=u;
+  $("#authView").classList.add("hidden");
+  $("#appView").classList.remove("hidden");
+  const display=(u.email||"account").split("@")[0];
+  $("#userName").textContent=display;
+  $("#userEmail").textContent=u.email||"";
+  $("#userAvatar").textContent=display[0].toUpperCase();
+  const localKey="shahanshah-"+u.uid;
+  // Render immediately so a slow/offline Firestore request never leaves a blank workspace.
+  try{
+    const local=localStorage.getItem(localKey);
+    if(local)data={...structuredClone(initial),...JSON.parse(local)};
+  }catch(e){console.warn("Local workspace recovery failed",e)}
+  $("#propertyLabel").textContent=data.propertyName||"My Property";
+  $("#syncLabel").textContent="Loading cloud data…";
+  render("dashboard");
+  try{
+    const snap=await getDoc(doc(db,"accounts",u.uid,"workspace","main"));
+    if(snap.exists()){
+      const cloud=snap.data()?.data;
+      if(cloud&&typeof cloud==="object")data={...structuredClone(initial),...cloud};
+    }else{
+      await save();
+    }
+    $("#propertyLabel").textContent=data.propertyName||"My Property";
+    $("#syncLabel").textContent="Cloud data synced";
+    render("dashboard");
+  }catch(e){
+    console.error("Cloud workspace load failed",e);
+    $("#syncLabel").textContent="Cloud unavailable · local recovery";
+    render("dashboard");
+  }
+}
 function stat(label,value,note,icon){return '<div class="stat"><div class="stat-top"><span>'+label+'</span><b class="stat-icon">'+icon+'</b></div><strong>'+value+'</strong><small>'+note+'</small></div>'}
 function heading(t,d,action=""){return '<div class="page-head"><div><h3>'+t+'</h3><p>'+d+'</p></div><div class="actions">'+action+'</div></div>'}
 function button(label,act,cls="gold-btn"){return '<button class="btn '+cls+'" data-action="'+act+'">'+label+'</button>'}
