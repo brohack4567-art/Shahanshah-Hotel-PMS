@@ -13,11 +13,11 @@
   <div class="auth-card">
     <div class="auth-kicker">WELCOME TO YOUR WORKSPACE</div><h1>Run your hospitality<br><em>with confidence.</em></h1>
     <p class="muted">Sign in to manage your hotel, restaurant, team and business data in one place.</p>
-    <form id="authForm">
+    <form id="authForm" onsubmit="return false;">
       <label>Email address<input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email" required></label>
       <label>Password<input id="authPassword" type="password" placeholder="At least 6 characters" autocomplete="current-password" minlength="6" required></label>
       <div class="auth-row"><label class="remember"><input id="rememberMe" type="checkbox" checked> Keep me signed in</label><button type="button" class="text-btn" id="forgotBtn">Forgot password?</button></div>
-      <button class="primary-btn full" id="authSubmit">Sign in</button>
+      <button type="submit" class="primary-btn full" id="authSubmit">Sign in</button>
     </form>
     <p class="switch-auth"><span id="switchText">New to Shahanshah?</span> <button id="switchBtn" class="text-btn">Create account</button></p>
     <div id="authMessage" class="message" aria-live="polite"></div>
