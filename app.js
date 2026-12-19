@@ -179,7 +179,7 @@ function updatePageNav(){
   const back=$("#backPage");if(back)back.disabled=pageHistory.length===0;
 }
 $("#backPage").onclick=()=>{if(pageHistory.length){const previous=pageHistory.pop();render(previous,false);updatePageNav()}};
-$("#homePage").onclick=()=>{if(active!=="dashboard"){pageHistory.push(active);render("dashboard",false);pageHistory=[];updatePageNav()}};
+$("#homePage").onclick=(e)=>{e.preventDefault();e.stopPropagation();pageHistory=[];render("dashboard",false);updatePageNav();$("#page")?.scrollIntoView({behavior:"smooth",block:"start"});window.scrollTo({top:0,behavior:"smooth"});};
 
 
 const SHAHANSHAH_AI_ENDPOINT="https://YOUR-WORKER-NAME.YOUR-CLOUDFLARE-SUBDOMAIN.workers.dev";
