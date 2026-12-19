@@ -181,7 +181,7 @@ function updatePageNav(){
 document.addEventListener("click",e=>{const home=e.target.closest("#homePage");if(home){e.preventDefault();pageHistory=[];render("dashboard",false);updatePageNav();window.scrollTo({top:0,behavior:"smooth"});return}const back=e.target.closest("#backPage");if(back){e.preventDefault();if(pageHistory.length){const previous=pageHistory.pop();render(previous,false);updatePageNav()}return}const pageButton=e.target.closest("[data-page]");if(pageButton&&!pageButton.classList.contains("nav-item")){const next=pageButton.dataset.page;if(Object.prototype.hasOwnProperty.call(pages,next)){e.preventDefault();render(next)} }});
 
 
-const SHAHANSHAH_AI_ENDPOINT="https://YOUR-WORKER-NAME.YOUR-CLOUDFLARE-SUBDOMAIN.workers.dev";
+const SHAHANSHAH_AI_ENDPOINT="https://shanshah.brohack4567.workers.dev";
 let aiHistory=[],aiBusy=false;
 function installShahanshahAI(){
   if(!user||$("#shahanshahAI"))return;
