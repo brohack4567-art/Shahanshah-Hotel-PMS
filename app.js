@@ -1,6 +1,6 @@
 // Shahanshah PMS — Firebase email authentication + hotel/restaurant workspace.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig={apiKey:"AIzaSyBExiYEbGBH-FPSPhHe9ZSp2TVN8EHbIrU",authDomain:"shanshah-pms.firebaseapp.com",projectId:"shanshah-pms",storageBucket:"shanshah-pms.firebasestorage.app",messagingSenderId:"166829896312",appId:"1:166829896312:web:8d5a14eacb394376c6f38d",measurementId:"G-8VYQ80T53Z"};
@@ -17,6 +17,25 @@ const store=()=>user&&localStorage.setItem("shahanshah-"+user.uid,JSON.stringify
 async function save(){if(!user)return;store();try{await setDoc(doc(db,"accounts",user.uid,"workspace","main"),{data,updatedAt:serverTimestamp()});saveLabel("Synced");$("#syncLabel").textContent="Cloud data synced"}catch(e){saveLabel("Saved locally");$("#syncLabel").textContent="Cloud unavailable · local copy kept"}}
 function dirty(){saveLabel("Saving…");store();clearTimeout(window._saveTimer);window._saveTimer=setTimeout(save,900)}
 function authError(e){return ({ "auth/invalid-credential":"Email or password is incorrect.","auth/email-already-in-use":"This email already has an account.","auth/weak-password":"Use at least 6 characters.","auth/unauthorized-domain":"Add this domain to Firebase Authorized domains."})[e.code]||e.message}
+const googleProvider=new GoogleAuthProvider();
+$("#googleSignIn").onclick=async()=>{
+  const btn=$("#googleSignIn"),message=$("#authMessage");
+  if(!auth){message.textContent="Firebase is not ready. Refresh and try again.";return}
+  btn.disabled=true;btn.textContent="Connecting to Google…";message.textContent="Opening secure Google sign-in…";
+  try{
+    await signInWithPopup(auth,googleProvider);
+    message.textContent="Google sign-in successful. Opening your workspace…";
+  }catch(e){
+    console.error("Shahanshah Google sign-in failed:",e);
+    const messages={
+      "auth/popup-closed-by-user":"Google sign-in was cancelled. Try again.",
+      "auth/unauthorized-domain":"Add brohack4567-art.github.io to Firebase Authorized domains.",
+      "auth/operation-not-allowed":"Enable Google in Firebase Authentication → Sign-in method.",
+      "auth/account-exists-with-different-credential":"This email already uses another sign-in method. Sign in with that method first."
+    };
+    message.textContent=messages[e.code]||authError(e);
+  }finally{btn.disabled=false;btn.textContent="Continue with Google"}
+};
 $("#switchBtn").onclick=()=>{signup=!signup;$("#authSubmit").textContent=signup?"Create account":"Sign in";$("#switchText").textContent=signup?"Already registered?":"New to Shahanshah?";$("#switchBtn").textContent=signup?"Sign in":"Create account";$("#authMessage").textContent=""};
 $("#authForm").onsubmit=async e=>{e.preventDefault();const submit=$("#authSubmit"),message=$("#authMessage");if(!auth){message.textContent="Firebase is not ready. Refresh the page and check the Firebase setup.";return}if(submit.disabled)return;submit.disabled=true;submit.textContent=signup?"Creating account…":"Signing in…";message.textContent="Connecting securely…";try{const email=$("#authEmail").value.trim(),pw=$("#authPassword").value;if(!email||!pw)throw new Error("Enter your email and password.");if(signup)await createUserWithEmailAndPassword(auth,email,pw);else await signInWithEmailAndPassword(auth,email,pw);message.textContent="Login successful. Opening your workspace…"}catch(err){console.error("Shahanshah authentication failed:",err);message.textContent=authError(err)}finally{submit.disabled=false;submit.textContent=signup?"Create account":"Sign in"}};
 $("#forgotBtn").onclick=async()=>{if(!auth||!$("#authEmail").value.trim()){ $("#authMessage").textContent="Enter your email first.";return}try{await sendPasswordResetEmail(auth,$("#authEmail").value.trim());$("#authMessage").textContent="Password reset email sent."}catch(e){$("#authMessage").textContent=authError(e)}};
