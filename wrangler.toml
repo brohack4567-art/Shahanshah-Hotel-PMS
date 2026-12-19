@@ -4,3 +4,6 @@ compatibility_date = "2026-12-19"
 
 [vars]
 FIREBASE_API_KEY = "AIzaSyBExiYEbGBH-FPSPhHe9ZSp2TVN8EHbIrU"
+
+[ai]
+binding = "AI"
