@@ -41,6 +41,7 @@ $("#authForm").onsubmit=async e=>{e.preventDefault();const submit=$("#authSubmit
 $("#forgotBtn").onclick=async()=>{if(!auth||!$("#authEmail").value.trim()){ $("#authMessage").textContent="Enter your email first.";return}try{await sendPasswordResetEmail(auth,$("#authEmail").value.trim());$("#authMessage").textContent="Password reset email sent."}catch(e){$("#authMessage").textContent=authError(e)}};
 async function enter(u){
   user=u;
+  installShahanshahAI();
   $("#authView").classList.add("hidden");
   $("#appView").classList.remove("hidden");
   const display=(u.email||"account").split("@")[0];
@@ -177,6 +178,40 @@ $("#sidebarClose").onclick=()=>setMobileMenu(false);
 $("#sidebarOverlay").onclick=()=>setMobileMenu(false);
 $("#menuToggle").onclick=()=>setMobileMenu(!$("#sidebar").classList.contains("open"));
 document.addEventListener("keydown",e=>{if(e.key==="Escape")setMobileMenu(false)});
+
+
+const SHAHANSHAH_AI_ENDPOINT="https://YOUR-WORKER-NAME.YOUR-CLOUDFLARE-SUBDOMAIN.workers.dev";
+let aiHistory=[],aiBusy=false;
+function installShahanshahAI(){
+  if(!user||$("#shahanshahAI"))return;
+  const root=document.createElement("section");
+  root.id="shahanshahAI";
+  root.innerHTML='<button type="button" id="aiLauncher" aria-label="Open Shahanshah AI">✦ <span>Shahanshah AI</span></button><div id="aiPanel" class="ai-panel" hidden><div class="ai-head"><div><b>✦ Shahanshah AI</b><small>Hotel assistant · Hindi / English / Hinglish</small></div><button type="button" id="aiClose" aria-label="Close AI">×</button></div><div id="aiMessages" class="ai-messages"><div class="ai-bubble ai-bot">Namaste! I’m Shahanshah AI. Ask me hotel operations or PMS questions. मैं हिंदी और English दोनों समझता हूँ।</div></div><form id="aiForm" class="ai-form"><input id="aiInput" maxlength="2000" autocomplete="off" placeholder="Ask Shahanshah AI…" aria-label="Message to Shahanshah AI"><button type="button" id="aiVoice" title="Voice input" aria-label="Voice input">🎙</button><button type="submit" id="aiSend">Send</button></form><div class="ai-foot">AI advice only · It does not change PMS records.</div></div>';
+  document.body.appendChild(root);
+  const panel=$("#aiPanel"),messages=$("#aiMessages"),input=$("#aiInput");
+  $("#aiLauncher").onclick=()=>{panel.hidden=false;input.focus()};
+  $("#aiClose").onclick=()=>panel.hidden=true;
+  function addBubble(text,who){const el=document.createElement("div");el.className="ai-bubble "+(who==="user"?"ai-user":"ai-bot");el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight}
+  async function send(text){
+    text=String(text||"").trim();if(!text||aiBusy)return;
+    if(SHAHANSHAH_AI_ENDPOINT.includes("YOUR-WORKER")){addBubble("AI backend setup is not finished. Deploy the Cloudflare Worker and add its URL in app.js.", "bot");return}
+    aiBusy=true;$("#aiSend").disabled=true;input.value="";addBubble(text,"user");aiHistory.push({role:"user",text});
+    const pending=document.createElement("div");pending.className="ai-bubble ai-bot";pending.textContent="Thinking…";messages.appendChild(pending);messages.scrollTop=messages.scrollHeight;
+    try{
+      const token=await getIdToken(user);
+      const response=await fetch(SHAHANSHAH_AI_ENDPOINT,{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+token},body:JSON.stringify({messages:aiHistory.slice(-12)})});
+      const result=await response.json();if(!response.ok)throw new Error(result.error||"AI request failed.");
+      const reply=String(result.reply||"No response.");aiHistory.push({role:"model",text:reply});pending.textContent=reply;
+    }catch(e){pending.textContent="Sorry, I couldn't connect: "+e.message}
+    finally{aiBusy=false;$("#aiSend").disabled=false;input.focus()}
+  }
+  $("#aiForm").onsubmit=e=>{e.preventDefault();send(input.value)};
+  $("#aiVoice").onclick=()=>{
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){addBubble("Voice input isn't supported in this browser. You can type your message instead.","bot");return}
+    const recognition=new SR();recognition.lang="hi-IN";recognition.interimResults=false;recognition.onresult=e=>{input.value=e.results[0][0].transcript;send(input.value)};recognition.onerror=()=>addBubble("Microphone input failed. Check browser microphone permission.","bot");recognition.start();
+  };
+}
 
 async function init(){if(!configured){$("#authMessage").textContent="Setup required: add Firebase config in app.js. See README.md.";return}try{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);onAuthStateChanged(auth,u=>{if(u)enter(u);else{$("#appView").classList.add("hidden");$("#authView").classList.remove("hidden")}})}catch(e){$("#authMessage").textContent="Firebase setup error: "+e.message}}
 init();
