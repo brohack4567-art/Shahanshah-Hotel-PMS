@@ -1,0 +1,6 @@
+name = "shahanshah-ai"
+main = "worker/index.js"
+compatibility_date = "2026-12-19"
+
+[vars]
+FIREBASE_API_KEY = "REPLACE_WITH_PUBLIC_FIREBASE_WEB_API_KEY"
