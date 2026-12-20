@@ -308,8 +308,8 @@ function buildAIWorkspaceContext(){
   const countBy=(items,key)=>items.reduce((out,item)=>{const label=String(item?.[key]||"Unknown");out[label]=(out[label]||0)+1;return out},{});
   return {
     propertyName:String(data.propertyName||"My Property").slice(0,80),
-    rooms:{total:data.rooms.length,statuses:countBy(data.rooms,"status")},
-    reservations:{total:data.bookings.length,statuses:countBy(data.bookings,"status"),outstandingBalance:Math.round(data.bookings.reduce((n,x)=>n+Math.max(0,bookingTotal(x)-Number(x.paid||0)),0)*100)/100,recentHistory:data.bookings.slice(-10).map(x=>({room:String(x.room||"").slice(0,12),checkin:String(x.checkin||"").slice(0,10),checkout:String(x.checkout||"").slice(0,10),status:String(x.status||"Reserved").slice(0,24),total:bookingTotal(x)}))},
+    rooms:{total:data.rooms.length,statuses:countBy(data.rooms,"status"),availableRooms:data.rooms.filter(r=>r.status==="Available").map(r=>({room:String(r.id),type:String(r.type||""),rate:Number(r.price||0),status:String(r.status||"")})).slice(0,80)},
+    reservations:{total:data.bookings.length,statuses:countBy(data.bookings,"status"),outstandingBalance:Math.round(data.bookings.reduce((n,x)=>n+Math.max(0,bookingTotal(x)-Number(x.paid||0)),0)*100)/100,recentHistory:data.bookings.slice(-40).map(x=>({room:String(x.room||"").slice(0,12),checkin:String(x.checkin||"").slice(0,10),checkout:String(x.checkout||"").slice(0,10),status:String(x.status||"Reserved").slice(0,24),total:bookingTotal(x)}))},
     restaurant:{orders:data.orders.length,foodSales:Math.round(data.orders.reduce((n,x)=>n+Number(x.total||0),0)*100)/100,orderStatuses:countBy(data.orders,"status"),tables:data.tables.length,tableStatuses:countBy(data.tables,"status")},
     inventory:{items:data.inventory.length,lowStock:data.inventory.filter(x=>Number(x.qty||0)<=Number(x.min||0)).length},
     guests:{total:data.guests.length},
