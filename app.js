@@ -11,9 +11,9 @@ const configured=!Object.values(firebaseConfig).some(v=>String(v).includes("YOUR
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const date=()=>new Date().toISOString().slice(0,10), bookingTotal=b=>Number(b.amount||0)+(Array.isArray(b.extraCharges)?b.extraCharges.reduce((n,x)=>n+Math.max(0,Number(x.amount||0)),0):0), money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const initial={propertyName:"My Property",propertyAddress:"",propertyPhone:"",rooms:[],guests:[],bookings:[],menu:[],orders:[],inventory:[],tables:[],aiMode:"smart",gst:{registration:"unregistered",gstin:"",legalName:"",state:"Rajasthan",premises:"unknown",priceMode:"inclusive",roomBelow7500Rate:5,roomAbove7500Rate:18}};
+const initial={propertyName:"My Property",propertyAddress:"",propertyPhone:"",rooms:[],guests:[],bookings:[],menu:[],orders:[],inventory:[],tables:[],aiMode:"maximum",gst:{registration:"unregistered",gstin:"",legalName:"",state:"Rajasthan",premises:"unknown",priceMode:"inclusive",roomBelow7500Rate:5,roomAbove7500Rate:18}};
 let data=structuredClone(initial),auth=null,db=null,user=null,signup=false,cart=[],active="dashboard",selectedTable="",unsubscribeWorkspace=null,migrationRows=[],migrationFileName="",firebaseInitError="";
-function normalizeWorkspace(){for(const key of ["rooms","guests","bookings","menu","orders","inventory","tables"])if(!Array.isArray(data[key]))data[key]=[];if(!["smart","trusted","maximum"].includes(data.aiMode))data.aiMode="smart";data.gst={...initial.gst,...(data.gst||{})}}
+function normalizeWorkspace(){for(const key of ["rooms","guests","bookings","menu","orders","inventory","tables"])if(!Array.isArray(data[key]))data[key]=[];if(!["smart","trusted","maximum"].includes(data.aiMode))data.aiMode="maximum";data.gst={...initial.gst,...(data.gst||{})}}
 const notify=s=>{$("#toastHost").innerHTML='<div class="toast">'+safe(s)+'</div>';setTimeout(()=>$("#toastHost").innerHTML="",2500)};
 const saveLabel=s=>$("#saveState").textContent="● "+s;
 const store=()=>user&&localStorage.setItem("shahanshah-"+user.uid,JSON.stringify(data));
@@ -316,6 +316,14 @@ function buildAIWorkspaceContext(){
     menuItems:data.menu.length
   };
 }
+function executeShahanshahTool(call){
+ const a=call.args||{},audit=(action,summary)=>{data.aiAudit=Array.isArray(data.aiAudit)?data.aiAudit:[];data.aiAudit.push({action,summary,at:new Date().toISOString(),mode:"maximum"})};
+ if(call.name==="get_hotel_overview")return {rooms:data.rooms.length,availableRooms:data.rooms.filter(r=>r.status==="Available").length,occupiedRooms:data.rooms.filter(r=>r.status==="Occupied").length,reservations:data.bookings.length,checkedIn:data.bookings.filter(b=>b.status==="Checked in").length,outstanding:data.bookings.reduce((n,b)=>n+Math.max(0,bookingTotal(b)-Number(b.paid||0)),0),restaurantOrders:data.orders.length,lowStock:data.inventory.filter(x=>Number(x.qty||0)<=Number(x.min||0)).length};
+ if(call.name==="get_low_stock")return data.inventory.filter(x=>Number(x.qty||0)<=Number(x.min||0)).map(x=>({item:x.name,quantity:x.qty,minimum:x.min,unit:x.unit}));
+ if(call.name==="create_room"){const id=String(a.room||"").trim(),type=String(a.room_type||"").trim(),rate=Number(a.nightly_rate);if(!id||!type||!Number.isFinite(rate)||rate<0)return {ok:false,error:"Room number, type and valid rate are required."};if(data.rooms.some(r=>String(r.id).toLowerCase()===id.toLowerCase()))return {ok:false,error:"Room already exists."};data.rooms.push({id,type,price:rate,status:"Available"});audit("create_room","Created room "+id);dirty();render("rooms");return {ok:true,message:"Room "+id+" created and marked Available."};}
+ if(call.name==="create_booking"){const guest=String(a.guest_name||"").trim(),room=data.rooms.find(r=>String(r.id).toLowerCase()===String(a.room||"").toLowerCase()),ci=String(a.check_in||""),co=String(a.check_out||""),amount=Number(a.total_amount);if(!guest||!room||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(ci)||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(co)||co<=ci||!Number.isFinite(amount)||amount<0)return {ok:false,error:"Guest, existing room, valid dates and total are required."};if(data.bookings.some(b=>String(b.room)===String(room.id)&&["Reserved","Checked in"].includes(b.status||"Reserved")&&ci<String(b.checkout)&&co>String(b.checkin)))return {ok:false,error:"Room has an overlapping reservation."};const phone=String(a.phone||"").trim(),booking={id:"SH-"+Date.now(),guest,phone,room:room.id,checkin:ci,checkout:co,amount,paid:0,status:"Reserved",gstSnapshot:gstForRoom(room,amount)};data.bookings.push(booking);if(!data.guests.some(g=>String(g.name||"").toLowerCase()===guest.toLowerCase()))data.guests.push({id:"g"+Date.now(),name:guest,phone,email:""});audit("create_booking","Reserved room "+room.id+" for "+guest);dirty();render("bookings");return {ok:true,message:"Reservation "+booking.id+" created."};}
+ return {ok:false,error:"Tool not enabled."};
+}
 function runSmartOperatorCommand(text){
   const value=String(text||"").trim();
   let m=value.match(/^create\\s+room\\s+([a-z0-9-]+)\\s+type\\s+(.+?)\\s+rate\\s+(\\d+(?:\\.\\d{1,2})?)$/i);
@@ -374,10 +382,10 @@ function installShahanshahAI(){
   if(!user||$("#shahanshahAI"))return;
   const root=document.createElement("section");
   root.id="shahanshahAI";
-  root.innerHTML='<button type="button" id="aiLauncher" aria-label="Open Shahanshah AI">✦ <span>Shahanshah AI</span></button><div id="aiPanel" class="ai-panel" hidden><div class="ai-head"><div><b>✦ Shahanshah AI</b><small>Your hotel operations assistant · Hindi / English / Hinglish</small></div><button type="button" id="aiClose" aria-label="Close AI">×</button></div><div class="ai-mode-row"><label for="aiModeSelect">Operator mode</label><select id="aiModeSelect"><option value="smart">Smart Operator</option><option value="trusted">Trusted Operator</option><option value="maximum">Maximum Authority</option></select></div><div id="aiMessages" class="ai-messages"><div class="ai-bubble ai-bot">Hello! 👋 Welcome to Shahanshah AI. How can I assist you today? I can help you with room availability, reservations, guest services, restaurant orders, inventory, billing and hotel reports. आप हिंदी या Hinglish में भी पूछ सकते हैं।</div><div class="ai-quick-prompts"><button type="button" data-ai-prompt="Give me an overview of my hotel today.">Today&#39;s hotel overview</button><button type="button" data-ai-prompt="How many rooms are available and occupied?">Room status</button><button type="button" data-ai-prompt="Summarize my reservations and outstanding balance.">Reservation summary</button></div></div><form id="aiForm" class="ai-form"><input id="aiInput" maxlength="2000" autocomplete="off" placeholder="Ask Shahanshah AI anything…" aria-label="Message to Shahanshah AI"><button type="button" id="aiVoice" title="Voice input" aria-label="Voice input">🎙</button><button type="submit" id="aiSend">Send</button></form><div class="ai-foot" id="aiModeFoot">Connected to your signed-in PMS account · AI answers use your workspace summary.</div></div>';
+  root.innerHTML='<button type="button" id="aiLauncher" aria-label="Open Shahanshah AI">✦ <span>Shahanshah AI</span></button><div id="aiPanel" class="ai-panel" hidden><div class="ai-head"><div><b>✦ Shahanshah AI</b><small>Your hotel operations assistant · Hindi / English / Hinglish</small></div><button type="button" id="aiClose" aria-label="Close AI">×</button></div><div class="ai-mode-row"><label for="aiModeSelect">Operator mode</label><select id="aiModeSelect"><option value="maximum">Autonomous Hotel Manager</option><option value="trusted">Trusted Operator</option><option value="smart">Smart Operator</option></select></div><div id="aiMessages" class="ai-messages"><div class="ai-bubble ai-bot">Hello! 👋 Welcome to Shahanshah AI. How can I assist you today? I can help you with room availability, reservations, guest services, restaurant orders, inventory, billing and hotel reports. आप हिंदी या Hinglish में भी पूछ सकते हैं।</div><div class="ai-quick-prompts"><button type="button" data-ai-prompt="Give me an overview of my hotel today.">Today&#39;s hotel overview</button><button type="button" data-ai-prompt="How many rooms are available and occupied?">Room status</button><button type="button" data-ai-prompt="Summarize my reservations and outstanding balance.">Reservation summary</button></div></div><form id="aiForm" class="ai-form"><input id="aiInput" maxlength="2000" autocomplete="off" placeholder="Ask Shahanshah AI anything…" aria-label="Message to Shahanshah AI"><button type="button" id="aiVoice" title="Voice input" aria-label="Voice input">🎙</button><button type="submit" id="aiSend">Send</button></form><div class="ai-foot" id="aiModeFoot">Connected to your signed-in PMS account · AI answers use your workspace summary.</div></div>';
   document.body.appendChild(root);
   const panel=$("#aiPanel"),messages=$("#aiMessages"),input=$("#aiInput"),modeSelect=$("#aiModeSelect"),modeFoot=$("#aiModeFoot");
-  modeSelect.value=data.aiMode||"smart";
+  modeSelect.value=data.aiMode||"maximum";
   modeSelect.onchange=()=>{data.aiMode=modeSelect.value;dirty();if(modeFoot)modeFoot.textContent="Preference saved · AI answers use your workspace summary.";const setting=$("#aiModeSetting");if(setting)setting.value=data.aiMode};
   $("#aiLauncher").onclick=()=>{panel.hidden=false;input.focus()};
   $("#aiClose").onclick=()=>panel.hidden=true;
@@ -390,7 +398,7 @@ function installShahanshahAI(){
     if(localAction!==null){addBubble(localAction,"bot");aiHistory=[...requestHistory,{role:"model",text:localAction}].slice(-12);aiBusy=false;$("#aiSend").disabled=false;input.focus();return;}
     const pending=addBubble("","bot");pending.classList.add("ai-thinking");pending.innerHTML='<span class="ai-thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ai-thinking-label">Shahanshah AI is thinking</span>';pending.setAttribute("role","status");pending.setAttribute("aria-live","polite");
     try{
-      const requestBody=JSON.stringify({messages:requestHistory,aiMode:data.aiMode||"smart",workspaceContext:buildAIWorkspaceContext()});
+      const requestBody=JSON.stringify({messages:requestHistory,aiMode:data.aiMode||"maximum",workspaceContext:buildAIWorkspaceContext()});
       const callAI=async(forceRefresh=false)=>{
         const activeUser=auth?.currentUser;
         if(!activeUser)throw new Error("Your Firebase session is not active. Sign out and sign in again.");
@@ -407,10 +415,8 @@ function installShahanshahAI(){
         const providerStatus=result.providerStatus?(" Provider HTTP "+String(result.providerStatus)+"."):"";
         throw new Error(detail+providerInfo+providerStatus+" [ "+(result.code||"HTTP_ERROR")+" · HTTP "+response.status+" ]");
       }
-      const reply=String(result.reply||"").trim();
-      if(!reply)throw new Error("The AI server returned an empty reply. [EMPTY_REPLY]");
-      aiHistory=[...requestHistory,{role:"model",text:reply}].slice(-12);
-      pending.textContent=reply;
+      if(Array.isArray(result.functionCalls)&&result.functionCalls.length){const out=result.functionCalls.slice(0,3).map(call=>({name:call.name,result:executeShahanshahTool(call)}));const reply=out.map(x=>x.result.message||JSON.stringify(x.result)).join(" · ");aiHistory=[...requestHistory,{role:"model",text:reply}].slice(-12);pending.textContent=reply;}
+      else{const reply=String(result.reply||"").trim();if(!reply)throw new Error("The AI server returned an empty reply. [EMPTY_REPLY]");aiHistory=[...requestHistory,{role:"model",text:reply}].slice(-12);pending.textContent=reply;}
     }catch(e){
       const detail=e.name==="TimeoutError"?"The AI server took too long to respond. Please try once more.":(e.message||"Please check your connection and try again.");
       pending.textContent="I couldn't complete that request. "+detail;
