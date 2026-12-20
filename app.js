@@ -293,13 +293,18 @@ function installShahanshahAI(){
 
     const pending=document.createElement("div");pending.className="ai-bubble ai-bot";pending.textContent="Thinking…";messages.appendChild(pending);messages.scrollTop=messages.scrollHeight;
     try{
-      const token=await getIdToken(user);
-      const response=await fetch(SHAHANSHAH_AI_ENDPOINT,{
-        method:"POST",
-        headers:{"content-type":"application/json","authorization":"Bearer "+token},
-        body:JSON.stringify({messages:requestHistory,aiMode:data.aiMode||"smart",workspaceContext:buildAIWorkspaceContext()}),
-        signal:AbortSignal.timeout(50000)
-      });
+      const requestBody=JSON.stringify({messages:requestHistory,aiMode:data.aiMode||"smart",workspaceContext:buildAIWorkspaceContext()});
+      const callAI=async(forceRefresh=false)=>{
+        const token=await getIdToken(user,forceRefresh);
+        return fetch(SHAHANSHAH_AI_ENDPOINT,{
+          method:"POST",
+          headers:{"content-type":"application/json","authorization":"Bearer "+token},
+          body:requestBody,
+          signal:AbortSignal.timeout(50000)
+        });
+      };
+      let response=await callAI(false);
+      if(response.status===401)response=await callAI(true);
       let result={};try{result=await response.json()}catch{throw new Error("The AI server returned an unreadable response. Please refresh and try again.")}
       if(!response.ok)throw new Error(result.error||("AI request failed (HTTP "+response.status+")."));
       const reply=String(result.reply||"").trim();if(!reply)throw new Error("The AI server returned an empty reply. Please try again.");
