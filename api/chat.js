@@ -3,7 +3,7 @@ const ALLOWED_ORIGINS = new Set([
   "https://brohack4567-art.github.io",
   "https://shanshah-pms.web.app"
 ]);
-const FIREBASE_API_KEY = "AIzaSyBExiYEbGBH-HFPSPhHe9ZSp2TVN8EHbIrU";
+const FIREBASE_API_KEY = String(process.env.FIREBASE_API_KEY || "").trim();
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 function send(res, status, body, origin) {
@@ -18,6 +18,7 @@ function send(res, status, body, origin) {
 }
 
 async function verifyFirebaseToken(token) {
+  if (!FIREBASE_API_KEY) throw new Error("FIREBASE_API_KEY is not configured in Vercel.");
   const response = await fetch(
     "https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(FIREBASE_API_KEY),
     {
