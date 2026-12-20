@@ -63,5 +63,5 @@ window.__shahanshahModuleWatchdog=setTimeout(function(){if(!window.__shahanshahM
 window.addEventListener("error",function(e){var m=document.getElementById("authMessage");if(m)m.textContent="JavaScript startup error: "+(e.message||"Unknown error");});
 window.addEventListener("unhandledrejection",function(e){var m=document.getElementById("authMessage");if(m)m.textContent="Startup promise error: "+(e.reason&&e.reason.message?e.reason.message:String(e.reason||"Unknown error"));});
 </script>
-<script type="module" src="app.js?v=14"></script>
+<script type="module">\nimport("./app.js?v=15").catch(function(error){clearTimeout(window.__shahanshahModuleWatchdog);var m=document.getElementById("authMessage");if(m)m.textContent="App startup failed: "+(error&&error.message?error.message:String(error))+". Please refresh once; if it continues, share this message.";console.error("Shahanshah app module failed to load:",error);});\n</script>
 </body></html>
