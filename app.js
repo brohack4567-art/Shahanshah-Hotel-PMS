@@ -3,6 +3,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged, getIdToken } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
+window.__shahanshahModuleStarted=true;
+window.__shahanshahInitState="module-loaded";
+clearTimeout(window.__shahanshahModuleWatchdog);
 const firebaseConfig={apiKey:"AIzaSyBExiYEbGBH-FPSPhHe9ZSp2TVN8EHbIrU",authDomain:"shanshah-pms.firebaseapp.com",projectId:"shanshah-pms",storageBucket:"shanshah-pms.firebasestorage.app",messagingSenderId:"166829896312",appId:"1:166829896312:web:8d5a14eacb394376c6f38d",measurementId:"G-8VYQ80T53Z"};
 const configured=!Object.values(firebaseConfig).some(v=>String(v).includes("YOUR_"));
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -313,5 +316,5 @@ function installShahanshahAI(){
   };
 }
 
-async function init(){if(!configured){$("#authMessage").textContent="Setup required: add Firebase config in app.js. See README.md.";return}try{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);try{await getRedirectResult(auth)}catch(e){console.error("Google redirect result failed:",e);const messages={"auth/unauthorized-domain":"Add shahanshah-hotel-pms.vercel.app to Firebase Authentication → Settings → Authorized domains.","auth/operation-not-allowed":"Enable Google in Firebase Authentication → Sign-in method."};$("#authMessage").textContent=messages[e.code]||authError(e)}onAuthStateChanged(auth,u=>{if(u)enter(u);else{$("#appView").classList.add("hidden");$("#authView").classList.remove("hidden")}})}catch(e){firebaseInitError=(e.code?e.code+": ":"")+(e.message||String(e));console.error("Shahanshah Firebase initialization failed:",e);$("#authMessage").textContent="Firebase initialization failed: "+firebaseInitError}}
+async function init(){window.__shahanshahInitState="firebase-initializing";if(!configured){window.__shahanshahInitState="config-missing";$("#authMessage").textContent="Setup required: add Firebase config in app.js. See README.md.";return}try{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);window.__shahanshahInitState="firebase-ready";try{await getRedirectResult(auth)}catch(e){console.error("Google redirect result failed:",e);const messages={"auth/unauthorized-domain":"Add shahanshah-hotel-pms.vercel.app to Firebase Authentication → Settings → Authorized domains.","auth/operation-not-allowed":"Enable Google in Firebase Authentication → Sign-in method."};$("#authMessage").textContent=messages[e.code]||authError(e)}onAuthStateChanged(auth,u=>{if(u)enter(u);else{$("#appView").classList.add("hidden");$("#authView").classList.remove("hidden")}})}catch(e){firebaseInitError=(e.code?e.code+": ":"")+(e.message||String(e));window.__shahanshahInitState="firebase-failed";console.error("Shahanshah Firebase initialization failed:",e);$("#authMessage").textContent="Firebase initialization failed: "+firebaseInitError}}
 init();
