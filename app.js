@@ -181,17 +181,29 @@ function updatePageNav(){
 document.addEventListener("click",e=>{const home=e.target.closest("#homePage");if(home){e.preventDefault();pageHistory=[];render("dashboard",false);updatePageNav();window.scrollTo({top:0,behavior:"smooth"});return}const back=e.target.closest("#backPage");if(back){e.preventDefault();if(pageHistory.length){const previous=pageHistory.pop();render(previous,false);updatePageNav()}return}const pageButton=e.target.closest("[data-page]");if(pageButton&&!pageButton.classList.contains("nav-item")){const next=pageButton.dataset.page;if(Object.prototype.hasOwnProperty.call(pages,next)){e.preventDefault();render(next)} }});
 
 
+function buildAIWorkspaceContext(){
+  const countBy=(items,key)=>items.reduce((out,item)=>{const label=String(item?.[key]||"Unknown");out[label]=(out[label]||0)+1;return out},{});
+  return {
+    propertyName:String(data.propertyName||"My Property").slice(0,80),
+    rooms:{total:data.rooms.length,statuses:countBy(data.rooms,"status")},
+    reservations:{total:data.bookings.length,statuses:countBy(data.bookings,"status"),outstandingBalance:Math.round(data.bookings.reduce((n,x)=>n+Math.max(0,Number(x.amount||0)-Number(x.paid||0)),0)*100)/100},
+    restaurant:{orders:data.orders.length,foodSales:Math.round(data.orders.reduce((n,x)=>n+Number(x.total||0),0)*100)/100,orderStatuses:countBy(data.orders,"status"),tables:data.tables.length,tableStatuses:countBy(data.tables,"status")},
+    inventory:{items:data.inventory.length,lowStock:data.inventory.filter(x=>Number(x.qty||0)<=Number(x.min||0)).length},
+    guests:{total:data.guests.length},
+    menuItems:data.menu.length
+  };
+}
 const SHAHANSHAH_AI_ENDPOINT="/api/chat";
 let aiHistory=[],aiBusy=false;
 function installShahanshahAI(){
   if(!user||$("#shahanshahAI"))return;
   const root=document.createElement("section");
   root.id="shahanshahAI";
-  root.innerHTML='<button type="button" id="aiLauncher" aria-label="Open Shahanshah AI">✦ <span>Shahanshah AI</span></button><div id="aiPanel" class="ai-panel" hidden><div class="ai-head"><div><b>✦ Shahanshah AI</b><small>Hotel assistant · Hindi / English / Hinglish</small></div><button type="button" id="aiClose" aria-label="Close AI">×</button></div><div class="ai-mode-row"><label for="aiModeSelect">Operator mode</label><select id="aiModeSelect"><option value="smart">Smart Operator</option><option value="trusted">Trusted Operator</option><option value="maximum">Maximum Authority</option></select></div><div id="aiMessages" class="ai-messages"><div class="ai-bubble ai-bot">Namaste! I’m Shahanshah AI. Ask me hotel operations or PMS questions. मैं हिंदी और English दोनों समझता हूँ।</div></div><form id="aiForm" class="ai-form"><input id="aiInput" maxlength="2000" autocomplete="off" placeholder="Ask Shahanshah AI…" aria-label="Message to Shahanshah AI"><button type="button" id="aiVoice" title="Voice input" aria-label="Voice input">🎙</button><button type="submit" id="aiSend">Send</button></form><div class="ai-foot" id="aiModeFoot">Mode preference saved · PMS actions are not connected yet.</div></div>';
+  root.innerHTML='<button type="button" id="aiLauncher" aria-label="Open Shahanshah AI">✦ <span>Shahanshah AI</span></button><div id="aiPanel" class="ai-panel" hidden><div class="ai-head"><div><b>✦ Shahanshah AI</b><small>Hotel assistant · Hindi / English / Hinglish</small></div><button type="button" id="aiClose" aria-label="Close AI">×</button></div><div class="ai-mode-row"><label for="aiModeSelect">Operator mode</label><select id="aiModeSelect"><option value="smart">Smart Operator</option><option value="trusted">Trusted Operator</option><option value="maximum">Maximum Authority</option></select></div><div id="aiMessages" class="ai-messages"><div class="ai-bubble ai-bot">Namaste! I’m Shahanshah AI. Ask me hotel operations or PMS questions. मैं हिंदी और English दोनों समझता हूँ।</div></div><form id="aiForm" class="ai-form"><input id="aiInput" maxlength="2000" autocomplete="off" placeholder="Ask Shahanshah AI…" aria-label="Message to Shahanshah AI"><button type="button" id="aiVoice" title="Voice input" aria-label="Voice input">🎙</button><button type="submit" id="aiSend">Send</button></form><div class="ai-foot" id="aiModeFoot">Mode preference saved · aggregate workspace context enabled; PMS actions are not connected yet.</div></div>';
   document.body.appendChild(root);
   const panel=$("#aiPanel"),messages=$("#aiMessages"),input=$("#aiInput"),modeSelect=$("#aiModeSelect"),modeFoot=$("#aiModeFoot");
   modeSelect.value=data.aiMode||"smart";
-  modeSelect.onchange=()=>{data.aiMode=modeSelect.value;dirty();if(modeFoot)modeFoot.textContent="Preference saved · PMS actions are not connected yet.";const setting=$("#aiModeSetting");if(setting)setting.value=data.aiMode};
+  modeSelect.onchange=()=>{data.aiMode=modeSelect.value;dirty();if(modeFoot)modeFoot.textContent="Preference saved · aggregate workspace context enabled; PMS actions are not connected yet.";const setting=$("#aiModeSetting");if(setting)setting.value=data.aiMode};
   $("#aiLauncher").onclick=()=>{panel.hidden=false;input.focus()};
   $("#aiClose").onclick=()=>panel.hidden=true;
   function addBubble(text,who){const el=document.createElement("div");el.className="ai-bubble "+(who==="user"?"ai-user":"ai-bot");el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight}
@@ -205,7 +217,7 @@ function installShahanshahAI(){
       const response=await fetch(SHAHANSHAH_AI_ENDPOINT,{
         method:"POST",
         headers:{"content-type":"application/json","authorization":"Bearer "+token},
-        body:JSON.stringify({messages:requestHistory,aiMode:data.aiMode||"smart"}),
+        body:JSON.stringify({messages:requestHistory,aiMode:data.aiMode||"smart",workspaceContext:buildAIWorkspaceContext()}),
         signal:AbortSignal.timeout(50000)
       });
       let result={};try{result=await response.json()}catch{throw new Error("The AI server returned an unreadable response. Please refresh and try again.")}
