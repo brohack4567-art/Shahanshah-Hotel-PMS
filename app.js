@@ -194,6 +194,43 @@ function buildAIWorkspaceContext(){
     menuItems:data.menu.length
   };
 }
+function runSmartOperatorCommand(text){
+  const value=String(text||"").trim();
+  let m=value.match(/^create\\s+room\\s+([a-z0-9-]+)\\s+type\\s+(.+?)\\s+rate\\s+(\\d+(?:\\.\\d{1,2})?)$/i);
+  if(m){
+    const [,id,type,rateText]=m,rate=Number(rateText);
+    if(data.rooms.some(r=>String(r.id).toLowerCase()===id.toLowerCase()))return "That room number already exists.";
+    if(!confirm("Smart Operator wants to create room "+id+" · "+type+" · "+money(rate)+"/night. Confirm?"))return "Room creation cancelled.";
+    data.rooms.push({id,type:type.trim(),price:rate,status:"Available"});
+    data.aiAudit=Array.isArray(data.aiAudit)?data.aiAudit:[];
+    data.aiAudit.push({action:"create_room",summary:"Created room "+id,at:new Date().toISOString(),mode:data.aiMode||"smart"});
+    dirty();render("rooms");return "Room "+id+" created successfully and marked Available.";
+  }
+  m=value.match(/^create\\s+table\\s+(\\d+)\\s+seats\\s+(\\d+)$/i);
+  if(m){
+    const id=Number(m[1]),seats=Number(m[2]);
+    if(data.tables.some(t=>Number(t.id)===id))return "That table number already exists.";
+    if(!confirm("Smart Operator wants to create table "+id+" with "+seats+" seats. Confirm?"))return "Table creation cancelled.";
+    data.tables.push({id,seats,status:"Available"});
+    data.aiAudit=Array.isArray(data.aiAudit)?data.aiAudit:[];
+    data.aiAudit.push({action:"create_table",summary:"Created table "+id,at:new Date().toISOString(),mode:data.aiMode||"smart"});
+    dirty();render("tables");return "Table "+id+" created successfully.";
+  }
+  m=value.match(/^add\\s+order\\s+(\\d+)\\s*x?\\s+(.+?)\\s+for\\s+table\\s+(\\d+)$/i);
+  if(m){
+    const qty=Number(m[1]),name=m[2].trim(),tableId=m[3],item=data.menu.find(x=>String(x.name).toLowerCase()===name.toLowerCase()),table=data.tables.find(x=>String(x.id)===String(tableId));
+    if(!item)return "I couldn't find that exact dish in your menu. Add it to Food menu first.";
+    if(!table)return "That table does not exist. Create it first.";
+    if(!Number.isInteger(qty)||qty<1||qty>50)return "Order quantity must be between 1 and 50.";
+    if(!confirm("Smart Operator wants to place "+qty+" × "+item.name+" for Table "+tableId+" ("+money(qty*Number(item.price))+"). Confirm and print kitchen KOT?"))return "Order cancelled.";
+    const order={id:"FD-"+Date.now(),table:String(tableId),room:"",guestName:table.guestName||"",items:[{...item,qty}],total:qty*Number(item.price),status:"New",createdAt:new Date().toISOString()};
+    data.orders.push(order);table.status="Occupied";
+    data.aiAudit=Array.isArray(data.aiAudit)?data.aiAudit:[];
+    data.aiAudit.push({action:"create_order",summary:"Placed "+qty+" × "+item.name+" for table "+tableId,at:new Date().toISOString(),mode:data.aiMode||"smart"});
+    dirty();render("kitchen");setTimeout(()=>printKOT(order.id),150);return "Order "+order.id+" created and KOT opened for printing.";
+  }
+  return null;
+}
 const SHAHANSHAH_AI_ENDPOINT="/api/chat";
 let aiHistory=[],aiBusy=false;
 function installShahanshahAI(){
@@ -212,6 +249,9 @@ function installShahanshahAI(){
     text=String(text||"").trim();if(!text||aiBusy)return;
     aiBusy=true;$("#aiSend").disabled=true;input.value="";addBubble(text,"user");
     const requestHistory=[...aiHistory,{role:"user",text}].slice(-12);
+    const localAction=runSmartOperatorCommand(text);
+    if(localAction!==null){addBubble(localAction,"bot");aiHistory=[...requestHistory,{role:"model",text:localAction}].slice(-12);aiBusy=false;$("#aiSend").disabled=false;input.focus();return;}
+
     const pending=document.createElement("div");pending.className="ai-bubble ai-bot";pending.textContent="Thinking…";messages.appendChild(pending);messages.scrollTop=messages.scrollHeight;
     try{
       const token=await getIdToken(user);
