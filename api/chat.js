@@ -45,6 +45,8 @@ module.exports = async function handler(req, res) {
   if (!ALLOWED_ORIGINS.has(origin)) return send(res, 403, { error: "Origin not allowed." }, "");
   if (req.method !== "POST") return send(res, 405, { error: "Use POST." }, origin);
 
+  if (!FIREBASE_API_KEY) return send(res, 503, { error: "Firebase verification key is missing from Vercel. Add FIREBASE_API_KEY in Production and redeploy.", code: "MISSING_FIREBASE_API_KEY" }, origin);
+
   const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) return send(res, 503, {
     error: "Gemini API key is missing from this Vercel deployment. Check GEMINI_API_KEY in Production and redeploy.",
