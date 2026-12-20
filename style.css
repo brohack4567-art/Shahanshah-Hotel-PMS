@@ -261,3 +261,23 @@ body{isolation:isolate;background:#f7f8fa}
 body::before,body::after{z-index:0}
 .app{position:relative;z-index:1;background:transparent}
 .main{background:transparent!important}
+
+
+/* Visible animated ambient canvas on the actual app content area */
+.app{background:transparent!important}
+.main{
+ position:relative;
+ background:
+  radial-gradient(ellipse at 12% 18%,rgba(216,179,106,.22),transparent 38%),
+  radial-gradient(ellipse at 88% 24%,rgba(91,132,181,.18),transparent 36%),
+  radial-gradient(ellipse at 72% 88%,rgba(216,179,106,.20),transparent 40%),
+  linear-gradient(135deg,#f7f8fa,#f3f0e8,#eef3f8,#f8f6f0)!important;
+ background-size:180% 180%!important;
+ animation:main-ambient-shift 18s ease-in-out infinite alternate!important;
+}
+@keyframes main-ambient-shift{
+ 0%{background-position:0% 0%}
+ 50%{background-position:100% 45%}
+ 100%{background-position:15% 100%}
+}
+@media(prefers-reduced-motion:reduce){.main{animation:none!important}}
