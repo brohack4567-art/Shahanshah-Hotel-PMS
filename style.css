@@ -254,3 +254,10 @@ body::after{
 }
 @media(max-width:720px){body::after{opacity:.24;background-size:230px 250px,310px 290px,380px 360px}}
 @media(prefers-reduced-motion:reduce){body::before,body::after{animation:none!important}}
+
+
+/* Fix: keep animated ambient layers above the body canvas and below app content */
+body{isolation:isolate;background:#f7f8fa}
+body::before,body::after{z-index:0}
+.app{position:relative;z-index:1;background:transparent}
+.main{background:transparent!important}
