@@ -3,8 +3,10 @@ const ALLOWED_ORIGINS = new Set([
   "https://brohack4567-art.github.io",
   "https://shanshah-pms.web.app"
 ]);
-const FIREBASE_API_KEY = String(process.env.FIREBASE_API_KEY || "").trim();
-const GEMINI_MODEL = "gemini-3.5-flash-lite";
+const FIREBASE_API_KEY = String(process.env.FIREBASE_API_KEY || process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "").trim();
+// Accept common deployment variable names so a correctly configured key is not silently ignored.
+const GEMINI_API_KEY = String(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.GOOGLE_GEMINI_API_KEY || "").trim();
+const GEMINI_MODEL = String(process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim();
 
 function send(res, status, body, origin) {
   res.statusCode = status;
@@ -47,9 +49,9 @@ module.exports = async function handler(req, res) {
 
   if (!FIREBASE_API_KEY) return send(res, 503, { error: "Firebase verification key is missing from Vercel. Add FIREBASE_API_KEY in Production and redeploy.", code: "MISSING_FIREBASE_API_KEY" }, origin);
 
-  const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
+  const apiKey = GEMINI_API_KEY;
   if (!apiKey) return send(res, 503, {
-    error: "Gemini API key is missing from this Vercel deployment. Check GEMINI_API_KEY in Production and redeploy.",
+    error: "Gemini API key is missing from this Vercel deployment. Add GEMINI_API_KEY (recommended) under Vercel → Project → Settings → Environment Variables, enable it for Production, then redeploy.",
     code: "MISSING_GEMINI_API_KEY"
   }, origin);
 
@@ -131,8 +133,8 @@ module.exports = async function handler(req, res) {
       let message = "Gemini couldn't complete the request. Please try again.";
       if (response.status === 400) message = providerMessage || "Gemini rejected the request. Please shorten your message and try again.";
       else if (response.status === 401 || response.status === 403) message = "Gemini rejected this API key. Check that the key is valid and Gemini API access is enabled.";
-      else if (response.status === 404) message = "The selected Gemini model is unavailable for this API key. Check model access in Google AI Studio.";
-      else if (response.status === 429) message = "Gemini free-tier limit reached. Please wait a little and try again.";
+      else if (response.status === 404) message = "The selected Gemini model is unavailable for this API key. Check GEMINI_MODEL and model access in Google AI Studio.";
+      else if (response.status === 429) message = "Gemini quota or rate limit reached. Check Google AI Studio usage and billing, then try again.";
       else if (response.status >= 500) message = "Gemini is temporarily busy. Please try again shortly.";
       return send(res, response.status === 429 ? 429 : 502, {
         error: message,
