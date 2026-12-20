@@ -195,7 +195,7 @@ function downloadMigrationCSV(filename,rows,headers){if(!rows.length)return noti
 function migrationTemplate(){const kind=$("#migrationType")?.value||"bookings",templates={rooms:[{room:"101",room_type:"Deluxe",rate:"2500"}],guests:[{guest_name:"Sample Guest",phone:"9876543210",email:"guest@example.com"}],bookings:[{booking_id:"STZ-1001",guest_name:"Sample Guest",phone:"9876543210",room:"101",check_in:"2026-12-20",check_out:"2026-12-21",total:"2500",paid:"1000",status:"Reserved"}],menu:[{item_name:"Tea",category:"Beverages",price:"40"}],inventory:[{item_name:"Sugar",unit:"kg",quantity:"10",minimum:"2"}]};downloadMigrationCSV("shahanshah-"+kind+"-template.csv",templates[kind])}
 function exportMigrationModule(){const kind=$("#migrationType")?.value||"bookings",map={rooms:data.rooms,guests:data.guests,bookings:data.bookings,menu:data.menu,inventory:data.inventory};downloadMigrationCSV("shahanshah-"+kind+"-export.csv",map[kind]||[])}
 function renderMigrationPreview(){const box=$("#migrationPreview");if(!box)return;if(!migrationRows.length){box.textContent="No preview loaded.";return}const kind=$("#migrationType")?.value||"bookings",sample=migrationRows.slice(0,5),headers=Object.keys(migrationRows[0]||{});box.innerHTML='<b>'+migrationRows.length+' rows detected · '+safe(kind)+'</b><div class="table-wrap"><table><thead><tr>'+headers.slice(0,6).map(x=>'<th>'+safe(x)+'</th>').join("")+'</tr></thead><tbody>'+sample.map(row=>'<tr>'+headers.slice(0,6).map(x=>'<td>'+safe(row[x])+'</td>').join("")+'</tr>').join("")+'</tbody></table></div><small>Showing first '+sample.length+' rows. Import will skip duplicate records and will not replace existing data.</small>'}
-function migrationNumber(value){if(value===null||value===undefined||String(value).trim()==="")return null;const cleaned=String(value).replace(/[₹,\\s]/g,"").replace(/[()]/g,"");const n=Number(cleaned);return Number.isFinite(n)&&n>=0?n:null}
+function migrationNumber(value){if(value===null||value===undefined||String(value).trim()==="")return null;const cleaned=String(value).replace(/[₹,\s]/g,"").replace(/[()]/g,"");const n=Number(cleaned);return Number.isFinite(n)&&n>=0?n:null}
 function migrationStatus(value){const v=String(value||"").trim().toLowerCase().replace(/[_-]+/g," ");if(/checked in|check ?in|in house|occupied|arrived/.test(v))return "Checked in";if(/checked out|check ?out|departed|completed|closed/.test(v))return "Checked out";if(/cancel|void|no show/.test(v))return "Cancelled";return "Reserved"}
 function migrationRowsImportable(kind){return migrationRows.map((row,index)=>({row,index})).filter(x=>Object.keys(x.row).length)}
 function importMigrationRows(){
@@ -206,7 +206,7 @@ function importMigrationRows(){
   let added=0,skipped=0,invalid=0,linked=0;
   const now=Date.now();
   const norm=s=>String(s??"").trim().toLowerCase();
-  const digits=s=>String(s??"").replace(/\\D/g,"");
+  const digits=s=>String(s??"").replace(/\D/g,"");
   const findGuest=(name,phone)=>data.guests.find(g=>(phone&&digits(g.phone)===digits(phone))||norm(g.name)===norm(name));
   const findRoom=id=>data.rooms.find(r=>norm(r.id)===norm(id));
   for(let i=0;i<migrationRows.length;i++){
