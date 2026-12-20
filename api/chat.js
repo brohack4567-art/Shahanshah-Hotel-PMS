@@ -30,8 +30,14 @@ async function verifyFirebaseToken(token) {
       signal: AbortSignal.timeout(12000)
     }
   );
-  if (!response.ok) return null;
-  const data = await response.json();
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    return {
+      __verificationError: true,
+      providerStatus: response.status,
+      providerCode: String(data?.error?.message || "FIREBASE_VERIFY_REJECTED").slice(0, 120)
+    };
+  }
   return data.users && data.users[0] ? data.users[0] : null;
 }
 
@@ -61,8 +67,17 @@ module.exports = async function handler(req, res) {
 
   try {
     const user = await verifyFirebaseToken(token);
+    if (user?.__verificationError) {
+      console.error("Firebase token verification rejected:", user.providerStatus, user.providerCode);
+      return send(res, 502, {
+        error: "Firebase rejected session verification. Check the Firebase API key, Identity Toolkit API access, and sign-in token.",
+        code: "FIREBASE_VERIFY_ERROR",
+        providerStatus: user.providerStatus,
+        providerCode: user.providerCode
+      }, origin);
+    }
     if (!user || !user.localId) {
-      return send(res, 401, { error: "Your session could not be verified. Sign in again.", code: "INVALID_SESSION" }, origin);
+      return send(res, 401, { error: "Firebase did not return a user for this session. Sign in again.", code: "INVALID_SESSION" }, origin);
     }
 
     let body = req.body || {};
