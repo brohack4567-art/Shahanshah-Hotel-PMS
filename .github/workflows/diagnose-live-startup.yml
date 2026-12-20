@@ -32,7 +32,7 @@ jobs:
               'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js',
               'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js',
               'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js',
-              new URL('/app.js?v=17', location.href).href
+              new URL('/app-v18.js?v=18', location.href).href
             ];
             const results = [];
             for (const url of urls) {
