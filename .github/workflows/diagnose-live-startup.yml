@@ -16,7 +16,7 @@ jobs:
           npm init -y
           npm install --no-save playwright
           npx playwright install --with-deps chromium
-      - name: Capture browser startup errors
+      - name: Capture browser startup errors and isolate module
         run: |
           node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
@@ -27,7 +27,21 @@ jobs:
           page.on('requestfailed', r => console.log('REQUEST_FAILED:', r.url(), r.failure()?.errorText));
           page.on('response', r => { if (r.status() >= 400) console.log('HTTP_ERROR:', r.status(), r.url()); });
           await page.goto('https://shahanshah-hotel-pms.vercel.app', {waitUntil:'networkidle', timeout:90000});
-          await page.waitForTimeout(5000);
+          const tests = await page.evaluate(async () => {
+            const urls = [
+              'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js',
+              'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js',
+              'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js',
+              new URL('/app.js?v=17', location.href).href
+            ];
+            const results = [];
+            for (const url of urls) {
+              try { await import(url); results.push({url, result:'OK'}); }
+              catch (e) { results.push({url, result:'FAILED', name:e.name, message:e.message, stack:e.stack || ''}); }
+            }
+            return {results, resources:performance.getEntriesByType('resource').filter(x=>x.initiatorType==='script').map(x=>x.name)};
+          });
+          console.log('MODULE_ISOLATION:', JSON.stringify(tests));
           console.log('AUTH_MESSAGE:', await page.locator('#authMessage').textContent().catch(()=>'<missing>'));
           console.log('INIT_STATE:', await page.evaluate(() => window.__shahanshahInitState || '<unset>'));
           await browser.close();
