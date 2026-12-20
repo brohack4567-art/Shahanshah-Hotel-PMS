@@ -328,7 +328,9 @@ function installShahanshahAI(){
       let result={};try{result=await response.json()}catch{throw new Error("The AI server returned a non-JSON response (HTTP "+response.status+"). Check the Vercel deployment logs.");}
       if(!response.ok){
         const detail=result.error||"The AI request failed.";
-        throw new Error(detail+" [ "+(result.code||"HTTP_ERROR")+" · HTTP "+response.status+" ]");
+        const providerInfo=result.providerCode?(" Firebase detail: "+String(result.providerCode).slice(0,160)+"."):"";
+        const providerStatus=result.providerStatus?(" Provider HTTP "+String(result.providerStatus)+"."):"";
+        throw new Error(detail+providerInfo+providerStatus+" [ "+(result.code||"HTTP_ERROR")+" · HTTP "+response.status+" ]");
       }
       const reply=String(result.reply||"").trim();
       if(!reply)throw new Error("The AI server returned an empty reply. [EMPTY_REPLY]");
