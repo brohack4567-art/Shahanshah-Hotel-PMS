@@ -155,6 +155,7 @@ function render(p,remember=true){if(!Object.prototype.hasOwnProperty.call(pages,
 function modal(title,html){$("#modalHost").innerHTML='<div class="modal-backdrop" id="modalBack"><div class="modal"><div class="modal-head"><h3>'+title+'</h3><button class="close" id="modalClose">×</button></div><div class="modal-body">'+html+'</div></div></div>';$("#modalClose").onclick=()=>$("#modalHost").innerHTML="";$("#modalBack").onclick=e=>{if(e.target.id==="modalBack")$("#modalHost").innerHTML=""}}
 function form(title,fields,done){modal(title,'<form id="dataForm"><div class="field-grid">'+fields+'</div><div class="modal-actions"><button type="button" class="btn light-btn" id="cancelForm">Cancel</button><button class="btn gold-btn">Save</button></div></form>');$("#cancelForm").onclick=()=>$("#modalHost").innerHTML="";$("#dataForm").onsubmit=e=>{e.preventDefault();done(new FormData(e.target));$("#modalHost").innerHTML="";dirty();render(active)}}
 function wire(){ 
+  const aiModeSetting=$("#aiModeSetting");if(aiModeSetting)aiModeSetting.onchange=()=>{data.aiMode=aiModeSetting.value;dirty();notify("AI mode preference saved")};
   const posTable=$("#posTable");if(posTable)posTable.onchange=e=>{selectedTable=e.target.value;const wrap=$("#posRoomWrap");if(wrap)wrap.style.display=e.target.value==="RoomService"?"flex":"none"};
   document.querySelectorAll("[data-booking-action]").forEach(b=>b.onclick=()=>bookingAction(b.dataset.bookingAction,b.dataset.bookingId));
   document.querySelectorAll("[data-print-kot]").forEach(b=>b.onclick=()=>printKOT(b.dataset.printKot));
