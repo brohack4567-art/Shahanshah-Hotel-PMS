@@ -121,3 +121,30 @@ button:not(:disabled):active{transform:translateY(1px) scale(.985)}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Layout correction: keep AI greeting, prompts, replies and composer separated */
+.ai-panel{box-sizing:border-box;min-height:0}
+.ai-panel *{box-sizing:border-box}
+.ai-messages{min-height:0;align-items:stretch;gap:12px;scroll-padding-bottom:14px}
+.ai-messages>.ai-bubble{display:block;position:relative;flex:0 0 auto;width:fit-content;max-width:100%;margin:0;z-index:0}
+.ai-messages>.ai-quick-prompts{position:relative;display:flex;flex:0 0 auto;align-items:flex-start;align-content:flex-start;justify-content:flex-start;flex-wrap:wrap;gap:7px;width:100%;margin:0;padding:2px 0 5px;z-index:1}
+.ai-quick-prompts button{position:static!important;display:inline-flex;align-items:center;justify-content:center;flex:0 1 auto;max-width:100%;min-height:36px;margin:0;padding:8px 11px;border:1px solid #d8c9a8;border-radius:9px;background:#fff;color:#493719;font:600 12px/1.35 inherit;white-space:normal;text-align:left;box-shadow:none;transform:none}
+.ai-quick-prompts button:hover{background:#f7f0e2;border-color:#b38c4b}
+.ai-messages>.ai-thinking{width:fit-content;max-width:100%;min-height:44px}
+.ai-form{position:relative;z-index:2;flex:0 0 auto;background:#fff}
+.ai-foot{position:relative;z-index:2;flex:0 0 auto;background:#fff}
+@media(max-width:720px){
+  .ai-panel{height:min(680px,calc(100dvh - 105px));max-height:calc(100dvh - 105px);min-height:360px;bottom:68px;overflow:hidden}
+  .ai-messages{flex:1 1 auto;min-height:0;max-height:none;padding:13px;overflow-y:auto}
+  .ai-messages>.ai-bubble{font-size:14px;line-height:1.5;padding:11px 13px}
+  .ai-quick-prompts button{font-size:12px;min-height:38px}
+  .ai-form{width:100%;display:flex;align-items:stretch;gap:7px;padding:9px}
+  .ai-form input{width:0;min-width:0;flex:1 1 auto}
+  .ai-form button{flex:0 0 auto}
+}
+@media(max-width:380px){
+  .ai-panel{left:7px;right:7px;bottom:62px;height:min(620px,calc(100dvh - 95px));max-height:calc(100dvh - 95px)}
+  .ai-quick-prompts{gap:6px}
+  .ai-quick-prompts button{font-size:11px;padding:7px 9px}
+}
