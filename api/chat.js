@@ -115,7 +115,7 @@ module.exports = async function handler(req, res) {
               text: "You are Shahanshah AI, a helpful assistant inside Shahanshah PMS. Reply in Hindi, English, or Hinglish according to the user's language. Be clear and concise. You receive a limited aggregate summary of the signed-in account workspace in the user message. Use it to answer operational questions accurately. The summary excludes guest names, phone numbers, emails, booking IDs, and other direct guest identifiers. You are currently read-only: you cannot create, edit, delete, or otherwise change PMS records. Never claim that you performed an action. If the user requests a change, explain that the secure action executor is still being built. Do not ask for passwords, API keys, payment card details, or sensitive guest information."
             }]
           },
-          contents: [...contents, { role: "user", parts: [{ text: "Limited aggregate PMS workspace context (counts and totals only; no direct guest identifiers): " + JSON.stringify(workspaceContext) }] }],
+          contents: contents.map((item, index) => index === contents.length - 1 ? { ...item, parts: [...item.parts, { text: "Limited aggregate PMS workspace context (counts and totals only; no direct guest identifiers): " + JSON.stringify(workspaceContext) }] } : item),
           generationConfig: { maxOutputTokens: 700 }
         }),
         signal: AbortSignal.timeout(45000)
