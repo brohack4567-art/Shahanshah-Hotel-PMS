@@ -401,7 +401,29 @@ function installShahanshahAI(){
   $("#aiLauncher").onclick=()=>{panel.hidden=false;input.focus()};
   $("#aiClose").onclick=()=>panel.hidden=true;
   function addBubble(text,who){const el=document.createElement("div");el.className="ai-bubble "+(who==="user"?"ai-user":"ai-bot");el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;return el}
-  async function send(text){
+  function formatShahanshahToolResult(name,result){
+ const r=result||{},currency=v=>"₹"+Number(v||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+ const lines=[];
+ if(r.error)return "⚠️ "+r.error;
+ if(name==="get_daily_report"){
+  lines.push("📊 DAILY HOTEL REPORT", "Date: "+(r.date||"—"),"");
+  lines.push("ARRIVALS ("+(r.arrivals||[]).length+")");
+  lines.push(...((r.arrivals||[]).map(x=>"• "+x.guest+" · Room "+x.room+" · "+x.id)));
+  if(!(r.arrivals||[]).length)lines.push("• No arrivals recorded.");
+  lines.push("","DEPARTURES ("+(r.departures||[]).length+")");
+  lines.push(...((r.departures||[]).map(x=>"• "+x.guest+" · Room "+x.room+" · "+x.id)));
+  if(!(r.departures||[]).length)lines.push("• No departures recorded.");
+  lines.push("","PAYMENTS RECEIVED: "+currency(r.paymentsReceivedToday),"RESTAURANT ORDERS: "+Number(r.ordersToday||0),"RESTAURANT SALES: "+currency(r.restaurantSalesToday),"");
+  lines.push("LOW STOCK ("+(r.lowStock||[]).length+")");
+  lines.push(...((r.lowStock||[]).map(x=>"• "+x)));
+  if(!(r.lowStock||[]).length)lines.push("• No low-stock items.");
+  return lines.join("\n");
+ }
+ if(name==="get_hotel_overview")return ["🏨 HOTEL OVERVIEW","Total rooms: "+r.rooms,"Available: "+r.availableRooms,"Occupied: "+r.occupiedRooms,"Reservations: "+r.reservations,"Checked in: "+r.checkedIn,"Checked out: "+r.checkedOut,"Payments received: "+currency(r.paymentsReceived),"Outstanding: "+currency(r.outstanding),"Restaurant orders: "+r.restaurantOrders,"Restaurant sales: "+currency(r.restaurantSales),"Low-stock items: "+r.lowStock].join("\n");
+ if(name==="get_low_stock")return "📦 LOW-STOCK REPORT\n"+(Array.isArray(r)&&r.length?r.map(x=>"• "+x.item+": "+x.quantity+" "+(x.unit||"")+" (minimum "+x.minimum+")").join("\n"):"No low-stock items found.");
+ return r.message||((r.ok===true)?"✅ Action completed.":JSON.stringify(r));
+}
+async function send(text){
     text=String(text||"").trim();if(!text||aiBusy)return;
     aiBusy=true;$("#aiSend").disabled=true;input.value="";addBubble(text,"user");
     const requestHistory=[...aiHistory,{role:"user",text}].slice(-12);
@@ -426,7 +448,7 @@ function installShahanshahAI(){
         const providerStatus=result.providerStatus?(" Provider HTTP "+String(result.providerStatus)+"."):"";
         throw new Error(detail+providerInfo+providerStatus+" [ "+(result.code||"HTTP_ERROR")+" · HTTP "+response.status+" ]");
       }
-      if(Array.isArray(result.functionCalls)&&result.functionCalls.length){const out=result.functionCalls.slice(0,5).map(call=>({name:call.name,result:executeShahanshahTool(call)}));const reply=out.map(x=>x.result.message||JSON.stringify(x.result)).join(" · ");aiHistory=[...requestHistory,{role:"model",text:reply}].slice(-12);pending.textContent=reply;}
+      if(Array.isArray(result.functionCalls)&&result.functionCalls.length){const out=result.functionCalls.slice(0,5).map(call=>({name:call.name,result:executeShahanshahTool(call)}));const reply=out.map(x=>formatShahanshahToolResult(x.name,x.result)).join("\n\n");aiHistory=[...requestHistory,{role:"model",text:reply}].slice(-12);pending.textContent=reply;}
       else{const reply=String(result.reply||"").trim();if(!reply)throw new Error("The AI server returned an empty reply. [EMPTY_REPLY]");aiHistory=[...requestHistory,{role:"model",text:reply}].slice(-12);pending.textContent=reply;}
     }catch(e){
       const detail=e.name==="TimeoutError"?"The AI server took too long to respond. Please try once more.":(e.message||"Please check your connection and try again.");
