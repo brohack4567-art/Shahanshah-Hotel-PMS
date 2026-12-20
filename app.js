@@ -9,7 +9,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const date=()=>new Date().toISOString().slice(0,10), bookingTotal=b=>Number(b.amount||0)+(Array.isArray(b.extraCharges)?b.extraCharges.reduce((n,x)=>n+Math.max(0,Number(x.amount||0)),0):0), money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const initial={propertyName:"My Property",propertyAddress:"",propertyPhone:"",rooms:[],guests:[],bookings:[],menu:[],orders:[],inventory:[],tables:[],aiMode:"smart",gst:{registration:"unregistered",gstin:"",legalName:"",state:"Rajasthan",premises:"unknown",priceMode:"inclusive",roomBelow7500Rate:5,roomAbove7500Rate:18}};
-let data=structuredClone(initial),auth=null,db=null,user=null,signup=false,cart=[],active="dashboard",selectedTable="",unsubscribeWorkspace=null,migrationRows=[],migrationFileName="";
+let data=structuredClone(initial),auth=null,db=null,user=null,signup=false,cart=[],active="dashboard",selectedTable="",unsubscribeWorkspace=null,migrationRows=[],migrationFileName="",firebaseInitError="";
 function normalizeWorkspace(){for(const key of ["rooms","guests","bookings","menu","orders","inventory","tables"])if(!Array.isArray(data[key]))data[key]=[];if(!["smart","trusted","maximum"].includes(data.aiMode))data.aiMode="smart";data.gst={...initial.gst,...(data.gst||{})}}
 const notify=s=>{$("#toastHost").innerHTML='<div class="toast">'+safe(s)+'</div>';setTimeout(()=>$("#toastHost").innerHTML="",2500)};
 const saveLabel=s=>$("#saveState").textContent="● "+s;
@@ -20,7 +20,7 @@ function authError(e){return ({ "auth/invalid-credential":"Email or password is 
 const googleProvider=new GoogleAuthProvider();
 $("#googleSignIn").onclick=async()=>{
   const btn=$("#googleSignIn"),message=$("#authMessage");
-  if(!auth){message.textContent="Firebase is not ready. Refresh and try again.";return}
+  if(!auth){message.textContent=firebaseInitError?"Firebase initialization failed: "+firebaseInitError:"Firebase is still initializing. Wait a few seconds and try again.";return}
   btn.disabled=true;btn.textContent="Redirecting to Google…";message.textContent="Opening Google sign-in…";
   try{
     await signInWithRedirect(auth,googleProvider);
@@ -36,7 +36,7 @@ $("#googleSignIn").onclick=async()=>{
   }
 };
 $("#switchBtn").onclick=()=>{signup=!signup;$("#authSubmit").textContent=signup?"Create account":"Sign in";$("#switchText").textContent=signup?"Already registered?":"New to Shahanshah?";$("#switchBtn").textContent=signup?"Sign in":"Create account";$("#authMessage").textContent=""};
-$("#authForm").onsubmit=async e=>{e.preventDefault();const submit=$("#authSubmit"),message=$("#authMessage");if(!auth){message.textContent="Firebase is not ready. Refresh the page and check the Firebase setup.";return}if(submit.disabled)return;submit.disabled=true;submit.textContent=signup?"Creating account…":"Signing in…";message.textContent="Connecting securely…";try{const email=$("#authEmail").value.trim(),pw=$("#authPassword").value;if(!email||!pw)throw new Error("Enter your email and password.");if(signup)await createUserWithEmailAndPassword(auth,email,pw);else await signInWithEmailAndPassword(auth,email,pw);message.textContent="Login successful. Opening your workspace…"}catch(err){console.error("Shahanshah authentication failed:",err);message.textContent=authError(err)}finally{submit.disabled=false;submit.textContent=signup?"Create account":"Sign in"}};
+$("#authForm").onsubmit=async e=>{e.preventDefault();const submit=$("#authSubmit"),message=$("#authMessage");if(!auth){message.textContent=firebaseInitError?"Firebase initialization failed: "+firebaseInitError:"Firebase is still initializing. Wait a few seconds and try again.";return}if(submit.disabled)return;submit.disabled=true;submit.textContent=signup?"Creating account…":"Signing in…";message.textContent="Connecting securely…";try{const email=$("#authEmail").value.trim(),pw=$("#authPassword").value;if(!email||!pw)throw new Error("Enter your email and password.");if(signup)await createUserWithEmailAndPassword(auth,email,pw);else await signInWithEmailAndPassword(auth,email,pw);message.textContent="Login successful. Opening your workspace…"}catch(err){console.error("Shahanshah authentication failed:",err);message.textContent=authError(err)}finally{submit.disabled=false;submit.textContent=signup?"Create account":"Sign in"}};
 $("#forgotBtn").onclick=async()=>{if(!auth||!$("#authEmail").value.trim()){ $("#authMessage").textContent="Enter your email first.";return}try{await sendPasswordResetEmail(auth,$("#authEmail").value.trim());$("#authMessage").textContent="Password reset email sent."}catch(e){$("#authMessage").textContent=authError(e)}};
 async function enter(u){
   user=u;
