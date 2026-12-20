@@ -195,12 +195,80 @@ function downloadMigrationCSV(filename,rows,headers){if(!rows.length)return noti
 function migrationTemplate(){const kind=$("#migrationType")?.value||"bookings",templates={rooms:[{room:"101",room_type:"Deluxe",rate:"2500"}],guests:[{guest_name:"Sample Guest",phone:"9876543210",email:"guest@example.com"}],bookings:[{booking_id:"STZ-1001",guest_name:"Sample Guest",phone:"9876543210",room:"101",check_in:"2026-12-20",check_out:"2026-12-21",total:"2500",paid:"1000",status:"Reserved"}],menu:[{item_name:"Tea",category:"Beverages",price:"40"}],inventory:[{item_name:"Sugar",unit:"kg",quantity:"10",minimum:"2"}]};downloadMigrationCSV("shahanshah-"+kind+"-template.csv",templates[kind])}
 function exportMigrationModule(){const kind=$("#migrationType")?.value||"bookings",map={rooms:data.rooms,guests:data.guests,bookings:data.bookings,menu:data.menu,inventory:data.inventory};downloadMigrationCSV("shahanshah-"+kind+"-export.csv",map[kind]||[])}
 function renderMigrationPreview(){const box=$("#migrationPreview");if(!box)return;if(!migrationRows.length){box.textContent="No preview loaded.";return}const kind=$("#migrationType")?.value||"bookings",sample=migrationRows.slice(0,5),headers=Object.keys(migrationRows[0]||{});box.innerHTML='<b>'+migrationRows.length+' rows detected · '+safe(kind)+'</b><div class="table-wrap"><table><thead><tr>'+headers.slice(0,6).map(x=>'<th>'+safe(x)+'</th>').join("")+'</tr></thead><tbody>'+sample.map(row=>'<tr>'+headers.slice(0,6).map(x=>'<td>'+safe(row[x])+'</td>').join("")+'</tr>').join("")+'</tbody></table></div><small>Showing first '+sample.length+' rows. Import will skip duplicate records and will not replace existing data.</small>'}
-function importMigrationRows(){if(!migrationRows.length)return notify("Choose and preview a StayEzee CSV file first.");const kind=$("#migrationType")?.value||"bookings";if(!confirm("Import "+migrationRows.length+" "+kind+" rows from "+migrationFileName+" into this hotel account? Existing records will not be overwritten."))return;let added=0,skipped=0,invalid=0;const now=Date.now();for(let i=0;i<migrationRows.length;i++){const row=migrationRows[i],get=(...a)=>migrationValue(row,a),external=get("booking id","reservation id","confirmation no","reservation no","booking no","id","code","reference");if(kind==="rooms"){const id=get("room","room no","room number","room name","room id","number");if(!id){invalid++;continue}if(data.rooms.some(x=>String(x.id).toLowerCase()===id.toLowerCase())){skipped++;continue}data.rooms.push({id,type:get("room type","type","category")||"Imported",price:Number(get("rate","price","tariff","room rate"))||0,status:"Available",source:"StayEzee",sourceId:external});added++}
-else if(kind==="guests"){const name=get("guest name","name","customer name","guest","customer");if(!name){invalid++;continue}const phone=get("phone","mobile","mobile no","contact");if(data.guests.some(x=>(phone&&String(x.phone||"").replace(/\D/g,"")===phone.replace(/\\D/g,""))||(!phone&&String(x.name||"").toLowerCase()===name.toLowerCase()))){skipped++;continue}data.guests.push({id:"IMP-G-"+(now+i),name,phone,email:get("email","email id"),source:"StayEzee",sourceId:external});added++}
-else if(kind==="bookings"){const guest=get("guest name","guest","customer","customer name"),room=get("room","room no","room number","room id"),checkin=migrationDate(get("check in","checkin","arrival","arrival date","from date")),checkout=migrationDate(get("check out","checkout","departure","departure date","to date")),amount=Number(get("total","amount","total amount","bill amount","room amount"))||0;if(!guest||!room||!checkin||!checkout||checkout<=checkin){invalid++;continue}if(data.bookings.some(x=>(external&&String(x.sourceId||x.id)===external)||String(x.room)===room&&String(x.guest||"").toLowerCase()===guest.toLowerCase()&&x.checkin===checkin&&x.checkout===checkout)){skipped++;continue}let roomObj=data.rooms.find(x=>String(x.id)===room);if(!roomObj){roomObj={id:room,type:"Imported · verify type",price:0,status:"Available",source:"StayEzee"};data.rooms.push(roomObj)}if(!data.guests.some(x=>String(x.name||"").toLowerCase()===guest.toLowerCase()))data.guests.push({id:"IMP-G-"+(now+i),name:guest,phone:get("phone","mobile"),email:get("email"),source:"StayEzee"});data.bookings.push({id:"IMP-"+(external||now+i),sourceId:external,source:"StayEzee",guest,phone:get("phone","mobile"),room,checkin,checkout,amount,paid:Number(get("paid","advance","amount paid"))||0,status:get("status","booking status")||"Reserved"});added++}
-else if(kind==="menu"){const name=get("item name","dish name","item","name","product");if(!name){invalid++;continue}if(data.menu.some(x=>String(x.name).toLowerCase()===name.toLowerCase())){skipped++;continue}data.menu.push({id:"IMP-M-"+(now+i),name,category:get("category","group"),price:Number(get("price","rate","selling price"))||0,active:true,source:"StayEzee"});added++}
-else if(kind==="inventory"){const name=get("item name","ingredient","item","name","stock item");if(!name){invalid++;continue}if(data.inventory.some(x=>String(x.name).toLowerCase()===name.toLowerCase())){skipped++;continue}data.inventory.push({id:"IMP-I-"+(now+i),name,unit:get("unit","uom"),qty:Number(get("quantity","qty","stock","closing stock"))||0,min:Number(get("minimum","min stock","reorder level"))||0,source:"StayEzee"});added++}}
-if(!Array.isArray(data.migrationLog))data.migrationLog=[];data.migrationLog.push({source:"StayEzee",type:kind,file:migrationFileName,added,skipped,invalid,at:new Date().toISOString()});dirty();migrationRows=[];migrationFileName="";render("migration");notify("Import finished · "+added+" added · "+skipped+" duplicates skipped · "+invalid+" invalid rows");}
+function migrationNumber(value){if(value===null||value===undefined||String(value).trim()==="")return null;const cleaned=String(value).replace(/[₹,\\s]/g,"").replace(/[()]/g,"");const n=Number(cleaned);return Number.isFinite(n)&&n>=0?n:null}
+function migrationStatus(value){const v=String(value||"").trim().toLowerCase().replace(/[_-]+/g," ");if(/checked in|check ?in|in house|occupied|arrived/.test(v))return "Checked in";if(/checked out|check ?out|departed|completed|closed/.test(v))return "Checked out";if(/cancel|void|no show/.test(v))return "Cancelled";return "Reserved"}
+function migrationRowsImportable(kind){return migrationRows.map((row,index)=>({row,index})).filter(x=>Object.keys(x.row).length)}
+function importMigrationRows(){
+  if(!migrationRows.length)return notify("Choose and preview a StayEzee CSV file first.");
+  const kind=$("#migrationType")?.value||"bookings";
+  if(!["rooms","guests","bookings","menu","inventory"].includes(kind))return notify("Choose a supported import module.");
+  if(!confirm("Import "+migrationRows.length+" "+kind+" rows from "+migrationFileName+" into this hotel account? Existing records will not be overwritten."))return;
+  let added=0,skipped=0,invalid=0,linked=0;
+  const now=Date.now();
+  const norm=s=>String(s??"").trim().toLowerCase();
+  const digits=s=>String(s??"").replace(/\\D/g,"");
+  const findGuest=(name,phone)=>data.guests.find(g=>(phone&&digits(g.phone)===digits(phone))||norm(g.name)===norm(name));
+  const findRoom=id=>data.rooms.find(r=>norm(r.id)===norm(id));
+  for(let i=0;i<migrationRows.length;i++){
+    const row=migrationRows[i],get=(...a)=>migrationValue(row,a);
+    const external=get("booking id","reservation id","confirmation no","confirmation number","reservation no","booking no","voucher no","reference","id","code");
+    if(kind==="rooms"){
+      const id=get("room","room no","room number","room name","room id","number","unit no");
+      if(!id){invalid++;continue}
+      if(findRoom(id)){skipped++;continue}
+      const rate=migrationNumber(get("rate","price","tariff","room rate","rack rate","daily rate"));
+      const statusRaw=get("status","room status","housekeeping status");
+      const status=/occupied|in house|checked in/i.test(statusRaw)?"Occupied":/clean|dirty|housekeeping/i.test(statusRaw)?"Cleaning":/maint|out of order/i.test(statusRaw)?"Maintenance":"Available";
+      data.rooms.push({id,type:get("room type","type","category","room category","accommodation type")||"Imported · verify type",price:rate??0,status,source:"StayEzee",sourceId:external||""});added++;
+    }else if(kind==="guests"){
+      const name=get("guest name","name","customer name","guest","customer","contact person","first name");
+      if(!name){invalid++;continue}
+      const phone=get("phone","mobile","mobile no","mobile number","contact","contact no","telephone","whatsapp");
+      const email=get("email","email id","e mail","mail id");
+      const existing=findGuest(name,phone);
+      if(existing){let changed=false;if(!existing.phone&&phone){existing.phone=phone;changed=true}if(!existing.email&&email){existing.email=email;changed=true}if(changed)linked++;else skipped++;continue}
+      data.guests.push({id:"IMP-G-"+(now+i),name,phone,email,source:"StayEzee",sourceId:external||""});added++;
+    }else if(kind==="bookings"){
+      const guest=get("guest name","guest","customer","customer name","primary guest","lead guest","name");
+      const room=get("room","room no","room number","room id","room name","unit");
+      const checkin=migrationDate(get("check in","checkin","arrival","arrival date","from date","date of arrival"));
+      const checkout=migrationDate(get("check out","checkout","departure","departure date","to date","date of departure"));
+      const amount=migrationNumber(get("total","amount","total amount","bill amount","room amount","booking amount","grand total","net amount","tariff"));
+      const paid=migrationNumber(get("paid","advance","amount paid","deposit","received","advance amount","paid amount"))??0;
+      if(!guest||!room||!checkin||!checkout||checkout<=checkin||amount===null){invalid++;continue}
+      if(data.bookings.some(x=>(external&&String(x.sourceId||x.id)===external)||(norm(x.room)===norm(room)&&norm(x.guest)===norm(guest)&&x.checkin===checkin&&x.checkout===checkout))){skipped++;continue}
+      let roomObj=findRoom(room);
+      if(!roomObj){roomObj={id:room,type:"Imported · verify type",price:0,status:"Available",source:"StayEzee"};data.rooms.push(roomObj);linked++}
+      let guestObj=findGuest(guest,get("phone","mobile","mobile no","contact"));
+      if(!guestObj){guestObj={id:"IMP-G-"+(now+i),name:guest,phone:get("phone","mobile","mobile no","contact"),email:get("email","email id"),source:"StayEzee"};data.guests.push(guestObj);linked++}
+      const status=migrationStatus(get("status","booking status","reservation status","stay status"));
+      const booking={id:external||"IMP-"+(now+i),sourceId:external||"",source:"StayEzee",guest:guestObj.name,phone:guestObj.phone||get("phone","mobile","mobile no","contact"),room:roomObj.id,checkin,checkout,amount,paid:Math.min(paid,amount),status};
+      data.bookings.push(booking);
+      if(status==="Checked in")roomObj.status="Occupied";
+      added++;
+    }else if(kind==="menu"){
+      const name=get("item name","dish name","item","name","product","menu item","food item");
+      if(!name){invalid++;continue}
+      if(data.menu.some(x=>norm(x.name)===norm(name))){skipped++;continue}
+      const price=migrationNumber(get("price","rate","selling price","sale price","unit price"));
+      if(price===null){invalid++;continue}
+      data.menu.push({id:"IMP-M-"+(now+i),name,category:get("category","group","item category","food category")||"Imported",price,active:true,stock:0,source:"StayEzee"});added++;
+    }else if(kind==="inventory"){
+      const name=get("item name","ingredient","item","name","stock item","product","material");
+      if(!name){invalid++;continue}
+      const existing=data.inventory.find(x=>norm(x.name)===norm(name));
+      const qty=migrationNumber(get("quantity","qty","stock","closing stock","current stock","available quantity"));
+      const min=migrationNumber(get("minimum","min stock","reorder level","minimum quantity","reorder point"))??0;
+      if(qty===null){invalid++;continue}
+      if(existing){skipped++;continue}
+      data.inventory.push({id:"IMP-I-"+(now+i),name,unit:get("unit","uom","measurement unit")||"unit",qty,min,source:"StayEzee"});added++;
+    }
+  }
+  if(!Array.isArray(data.migrationLog))data.migrationLog=[];
+  data.migrationLog.push({source:"StayEzee",type:kind,file:migrationFileName,added,linked,skipped,invalid,at:new Date().toISOString()});
+  dirty();migrationRows=[];migrationFileName="";render("migration");
+  notify("Import finished · "+added+" added · "+linked+" linked records · "+skipped+" skipped · "+invalid+" invalid");
+}
 function gst(){const g=data.gst;return heading("GST management","Independent GST settings for this hotel account.")+panel("Registration & invoice profile",'<p class="setting-note">Unregistered accounts do not charge GST. Registered accounts need a verified GSTIN and premises classification before new invoices can calculate tax.</p><div class="field-grid"><label class="field">REGISTRATION STATUS<select id="gstRegistration"><option value="unregistered" '+(g.registration==="unregistered"?"selected":"")+'>Unregistered</option><option value="registered" '+(g.registration==="registered"?"selected":"")+'>GST registered</option></select></label><label class="field">GSTIN<input id="gstin" maxlength="15" value="'+safe(g.gstin)+'" placeholder="15-character GSTIN"></label><label class="field">LEGAL BUSINESS NAME<input id="gstLegalName" value="'+safe(g.legalName)+'"></label><label class="field">STATE<select id="gstState">'+["Rajasthan","Delhi","Haryana","Uttar Pradesh","Madhya Pradesh","Gujarat","Maharashtra","Punjab","Other"].map(x=>'<option '+(g.state===x?"selected":"")+'>'+x+'</option>').join("")+'</select></label><label class="field">PREMISES CLASSIFICATION<select id="gstPremises"><option value="unknown" '+(g.premises==="unknown"?"selected":"")+'>Not verified</option><option value="specified" '+(g.premises==="specified"?"selected":"")+'>Specified premises</option><option value="other" '+(g.premises==="other"?"selected":"")+'>Other than specified premises</option></select></label><label class="field">CUSTOMER PRICE MODE<select id="gstPriceMode"><option value="inclusive" '+(g.priceMode==="inclusive"?"selected":"")+'>GST inclusive</option></select></label></div><div class="actions">'+button("Save GST settings","save-gst")+'</div>')+panel("Accommodation rate profiles",'<div class="field-grid"><label class="field">ROOM ≤ ₹7,500 / unit / day (%)<input id="gstRoomLow" type="number" min="0" max="100" step="0.01" value="'+safe(g.roomBelow7500Rate)+'"></label><label class="field">ROOM > ₹7,500 / unit / day (%)<input id="gstRoomHigh" type="number" min="0" max="100" step="0.01" value="'+safe(g.roomAbove7500Rate)+'"></label></div><p class="setting-note">Reference rates only. Confirm current eligibility, ITC conditions and effective dates with your GST accountant. Restaurant rates depend on premises classification and will not be guessed.</p>')+panel("First-release scope",'<ul><li>GST settings are separate for each hotel account.</li><li>New reservations and food orders capture a tax status snapshot.</li><li>Historical records are not recalculated.</li><li>Unknown premises classification blocks GST calculation rather than guessing.</li><li>IGST, credit notes and GST portal filing are not enabled yet.</li></ul>');}
 function settings(){return heading("Settings & data","Property details, backup and recovery.")+panel("Shahanshah AI permissions",'<p class="setting-note">Choose the operating style you want. These are saved with this account. Real PMS actions are not enabled yet; the AI currently provides advice only.</p><label class="field">AI OPERATOR MODE<select id="aiModeSetting"><option value="smart" '+(data.aiMode==="smart"?"selected":"")+' >Smart Operator · Ask before actions</option><option value="trusted" '+(data.aiMode==="trusted"?"selected":"")+' >Trusted Operator · Routine actions after setup</option><option value="maximum" '+(data.aiMode==="maximum"?"selected":"")+' >Maximum Authority · Broad access after setup</option></select></label><small class="setting-note">Smart Operator is the default. Payments, refunds, deletions and sensitive changes will require safeguards even in higher modes.</small>')+panel("Property profile",'<div class="field-grid"><label class="field">PROPERTY NAME<input id="propertyName" value="'+safe(data.propertyName)+'"></label><label class="field">PHONE<input id="propertyPhone" value="'+safe(data.propertyPhone)+'"></label><label class="field full">ADDRESS<input id="propertyAddress" value="'+safe(data.propertyAddress)+'"></label></div>'+button("Save property","save-settings")+' '+button("Download JSON backup","backup","light-btn")+' <label class="btn light-btn">Restore backup<input id="restoreFile" type="file" accept="application/json" hidden></label>')+'<p class="setting-note">Cloud saving requires your Firebase project configuration. Keep regular backups and do not enter payment card details.</p>'}
 const pages={dashboard,bookings,rooms,guests,pos,kitchen,menu,inventory,tables,billing,reports,gst,migration:migrationPage,settings};
