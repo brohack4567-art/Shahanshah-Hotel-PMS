@@ -181,7 +181,7 @@ function updatePageNav(){
 document.addEventListener("click",e=>{const home=e.target.closest("#homePage");if(home){e.preventDefault();pageHistory=[];render("dashboard",false);updatePageNav();window.scrollTo({top:0,behavior:"smooth"});return}const back=e.target.closest("#backPage");if(back){e.preventDefault();if(pageHistory.length){const previous=pageHistory.pop();render(previous,false);updatePageNav()}return}const pageButton=e.target.closest("[data-page]");if(pageButton&&!pageButton.classList.contains("nav-item")){const next=pageButton.dataset.page;if(Object.prototype.hasOwnProperty.call(pages,next)){e.preventDefault();render(next)} }});
 
 
-const SHAHANSHAH_AI_ENDPOINT="https://shanshah.brohack4567.workers.dev";
+const SHAHANSHAH_AI_ENDPOINT="/api/chat";
 let aiHistory=[],aiBusy=false;
 function installShahanshahAI(){
   if(!user||$("#shahanshahAI"))return;
@@ -195,7 +195,7 @@ function installShahanshahAI(){
   function addBubble(text,who){const el=document.createElement("div");el.className="ai-bubble "+(who==="user"?"ai-user":"ai-bot");el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight}
   async function send(text){
     text=String(text||"").trim();if(!text||aiBusy)return;
-    if(SHAHANSHAH_AI_ENDPOINT.includes("YOUR-WORKER")){addBubble("AI backend setup is not finished. Deploy the Cloudflare Worker and add its URL in app.js.", "bot");return}
+    if(SHAHANSHAH_AI_ENDPOINT.includes("YOUR-WORKER")){addBubble("AI backend setup is not finished. Add the Gemini API key in Vercel Environment Variables and redeploy.", "bot");return}
     aiBusy=true;$("#aiSend").disabled=true;input.value="";addBubble(text,"user");aiHistory.push({role:"user",text});
     const pending=document.createElement("div");pending.className="ai-bubble ai-bot";pending.textContent="Thinking…";messages.appendChild(pending);messages.scrollTop=messages.scrollHeight;
     try{
