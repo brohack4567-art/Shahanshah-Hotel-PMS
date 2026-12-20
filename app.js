@@ -313,7 +313,7 @@ function installShahanshahAI(){
     const requestHistory=[...aiHistory,{role:"user",text}].slice(-12);
     const localAction=runSmartOperatorCommand(text);
     if(localAction!==null){addBubble(localAction,"bot");aiHistory=[...requestHistory,{role:"model",text:localAction}].slice(-12);aiBusy=false;$("#aiSend").disabled=false;input.focus();return;}
-    const pending=addBubble("Thinking…","bot");
+    const pending=addBubble("","bot");pending.classList.add("ai-thinking");pending.innerHTML='<span class="ai-thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ai-thinking-label">Shahanshah AI is thinking</span>';pending.setAttribute("role","status");pending.setAttribute("aria-live","polite");
     try{
       const requestBody=JSON.stringify({messages:requestHistory,aiMode:data.aiMode||"smart",workspaceContext:buildAIWorkspaceContext()});
       const callAI=async(forceRefresh=false)=>{
