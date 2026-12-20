@@ -1,6 +1,6 @@
 // Shahanshah PMS — Firebase email authentication + hotel/restaurant workspace.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged, getIdToken } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged, getIdToken } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig={apiKey:"AIzaSyBExiYEbGBH-FPSPhHe9ZSp2TVN8EHbIrU",authDomain:"shanshah-pms.firebaseapp.com",projectId:"shanshah-pms",storageBucket:"shanshah-pms.firebasestorage.app",messagingSenderId:"166829896312",appId:"1:166829896312:web:8d5a14eacb394376c6f38d",measurementId:"G-8VYQ80T53Z"};
@@ -21,20 +21,19 @@ const googleProvider=new GoogleAuthProvider();
 $("#googleSignIn").onclick=async()=>{
   const btn=$("#googleSignIn"),message=$("#authMessage");
   if(!auth){message.textContent="Firebase is not ready. Refresh and try again.";return}
-  btn.disabled=true;btn.textContent="Connecting to Google…";message.textContent="Opening secure Google sign-in…";
+  btn.disabled=true;btn.textContent="Redirecting to Google…";message.textContent="Opening Google sign-in…";
   try{
-    await signInWithPopup(auth,googleProvider);
-    message.textContent="Google sign-in successful. Opening your workspace…";
+    await signInWithRedirect(auth,googleProvider);
   }catch(e){
-    console.error("Shahanshah Google sign-in failed:",e);
+    console.error("Shahanshah Google redirect sign-in failed:",e);
     const messages={
-      "auth/popup-closed-by-user":"Google sign-in was cancelled. Try again.",
-      "auth/unauthorized-domain":"Add brohack4567-art.github.io to Firebase Authorized domains.",
+      "auth/unauthorized-domain":"Add shahanshah-hotel-pms.vercel.app to Firebase Authentication → Settings → Authorized domains.",
       "auth/operation-not-allowed":"Enable Google in Firebase Authentication → Sign-in method.",
       "auth/account-exists-with-different-credential":"This email already uses another sign-in method. Sign in with that method first."
     };
     message.textContent=messages[e.code]||authError(e);
-  }finally{btn.disabled=false;btn.textContent="Continue with Google"}
+    btn.disabled=false;btn.textContent="Continue with Google";
+  }
 };
 $("#switchBtn").onclick=()=>{signup=!signup;$("#authSubmit").textContent=signup?"Create account":"Sign in";$("#switchText").textContent=signup?"Already registered?":"New to Shahanshah?";$("#switchBtn").textContent=signup?"Sign in":"Create account";$("#authMessage").textContent=""};
 $("#authForm").onsubmit=async e=>{e.preventDefault();const submit=$("#authSubmit"),message=$("#authMessage");if(!auth){message.textContent="Firebase is not ready. Refresh the page and check the Firebase setup.";return}if(submit.disabled)return;submit.disabled=true;submit.textContent=signup?"Creating account…":"Signing in…";message.textContent="Connecting securely…";try{const email=$("#authEmail").value.trim(),pw=$("#authPassword").value;if(!email||!pw)throw new Error("Enter your email and password.");if(signup)await createUserWithEmailAndPassword(auth,email,pw);else await signInWithEmailAndPassword(auth,email,pw);message.textContent="Login successful. Opening your workspace…"}catch(err){console.error("Shahanshah authentication failed:",err);message.textContent=authError(err)}finally{submit.disabled=false;submit.textContent=signup?"Create account":"Sign in"}};
@@ -214,5 +213,5 @@ function installShahanshahAI(){
   };
 }
 
-async function init(){if(!configured){$("#authMessage").textContent="Setup required: add Firebase config in app.js. See README.md.";return}try{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);onAuthStateChanged(auth,u=>{if(u)enter(u);else{$("#appView").classList.add("hidden");$("#authView").classList.remove("hidden")}})}catch(e){$("#authMessage").textContent="Firebase setup error: "+e.message}}
+async function init(){if(!configured){$("#authMessage").textContent="Setup required: add Firebase config in app.js. See README.md.";return}try{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);try{await getRedirectResult(auth)}catch(e){console.error("Google redirect result failed:",e);const messages={"auth/unauthorized-domain":"Add shahanshah-hotel-pms.vercel.app to Firebase Authentication → Settings → Authorized domains.","auth/operation-not-allowed":"Enable Google in Firebase Authentication → Sign-in method."};$("#authMessage").textContent=messages[e.code]||authError(e)}onAuthStateChanged(auth,u=>{if(u)enter(u);else{$("#appView").classList.add("hidden");$("#authView").classList.remove("hidden")}})}catch(e){$("#authMessage").textContent="Firebase setup error: "+e.message}}
 init();
