@@ -148,3 +148,75 @@ button:not(:disabled):active{transform:translateY(1px) scale(.985)}
   .ai-quick-prompts{gap:6px}
   .ai-quick-prompts button{font-size:11px;padding:7px 9px}
 }
+
+
+/* Level-up motion system: smooth page slides, modal transitions and tactile mobile UI */
+:root{--motion-fast:180ms;--motion-normal:320ms;--motion-slow:480ms;--ease-premium:cubic-bezier(.22,.75,.25,1)}
+#page{animation:page-enter var(--motion-slow) var(--ease-premium) both;transform-origin:top center}
+#page>.page-head{animation:slide-in-left .42s var(--ease-premium) both}
+#page>.home-hero{animation:hero-enter .62s var(--ease-premium) both}
+#page>.stats,#page>.home-stats{animation:slide-in-up .5s var(--ease-premium) .06s both}
+#page>.panel{animation:slide-in-up .46s var(--ease-premium) both}
+#page>.panel:nth-of-type(2){animation-delay:55ms}
+#page>.panel:nth-of-type(3){animation-delay:100ms}
+#page>.panel:nth-of-type(4){animation-delay:145ms}
+#page .quick-card{will-change:transform}
+.quick-card:hover{transform:translateY(-4px) scale(1.012);box-shadow:0 12px 25px #241b0d16}
+.quick-card:active{transform:scale(.975)}
+.stat:hover{transform:translateY(-3px)}
+.room-card,.food-card,.dining-table,.kitchen-card{transition:transform .24s var(--ease-premium),box-shadow .24s ease,border-color .24s ease}
+.room-card:hover,.food-card:hover,.dining-table:hover,.kitchen-card:hover{transform:translateY(-3px);box-shadow:0 12px 24px #12203912;border-color:#d7bd85}
+.table-wrap tbody tr{animation:row-enter .35s ease both}
+.table-wrap tbody tr:nth-child(2){animation-delay:25ms}
+.table-wrap tbody tr:nth-child(3){animation-delay:50ms}
+.table-wrap tbody tr:nth-child(4){animation-delay:75ms}
+.table-wrap tbody tr:nth-child(5){animation-delay:100ms}
+.table-wrap tbody tr:hover{background:#fbf8f1}
+.modal-backdrop{animation:backdrop-in .2s ease both;backdrop-filter:blur(3px)}
+.modal{animation:modal-enter .36s var(--ease-premium) both;transform-origin:center bottom}
+.modal-head{position:sticky;top:0;background:#fff;z-index:2}
+.modal-actions .btn{transition:transform .18s ease,box-shadow .18s ease}
+.modal-actions .btn:hover{transform:translateY(-2px);box-shadow:0 7px 16px #18243a14}
+.toast{animation:toast-enter .35s var(--ease-premium) both}
+.nav-item{position:relative;overflow:hidden}
+.nav-item:after{content:"";position:absolute;left:0;top:15%;bottom:15%;width:2px;background:var(--gold);transform:scaleY(0);transition:transform .22s ease}
+.nav-item.active:after{transform:scaleY(1)}
+.icon-btn:hover,.nav-control:hover,.signout:hover,.close:hover{transform:translateY(-2px);box-shadow:0 5px 14px #17243a12}
+.ai-panel{animation:ai-panel-slide .38s var(--ease-premium) both}
+.ai-bubble{animation:message-enter .32s var(--ease-premium) both}
+.ai-user{transform-origin:right bottom}
+.ai-bot{transform-origin:left bottom}
+.ai-quick-prompts button{transition:transform .2s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease}
+.ai-quick-prompts button:active{transform:scale(.97)}
+.ai-form input{transition:border-color .2s ease,box-shadow .2s ease}
+#aiLauncher{transition:transform .22s ease,box-shadow .22s ease,filter .22s ease}
+#aiLauncher:hover{transform:translateY(-3px);box-shadow:0 13px 30px #0004;filter:saturate(1.08)}
+#aiLauncher:active{transform:scale(.97)}
+@keyframes page-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slide-in-left{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slide-in-up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes hero-enter{from{opacity:0;transform:translateY(22px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes row-enter{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:translateX(0)}}
+@keyframes backdrop-in{from{opacity:0}to{opacity:1}}
+@keyframes modal-enter{from{opacity:0;transform:translateY(24px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes toast-enter{from{opacity:0;transform:translateY(15px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes ai-panel-slide{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes message-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:720px){
+ .page{overflow-x:clip}
+ .home-hero{animation:hero-enter .55s var(--ease-premium) both}
+ .quick-card{min-height:66px}
+ .quick-card:active{transform:scale(.97)}
+ .stat,.panel{border-radius:13px}
+ .modal-backdrop{align-items:end;padding:0}
+ .modal{width:100%;max-height:88dvh;border-radius:19px 19px 0 0;animation:mobile-sheet-enter .38s var(--ease-premium) both}
+ .modal-body{padding:17px 16px calc(18px + env(safe-area-inset-bottom))}
+ .modal-head{padding:16px}
+ .toast{left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center}
+ .ai-panel{animation:mobile-ai-enter .38s var(--ease-premium) both}
+}
+@keyframes mobile-sheet-enter{from{opacity:.65;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
+@keyframes mobile-ai-enter{from{opacity:0;transform:translateY(24px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){
+ #page,#page>*,#page .quick-card,#page .stat,.modal,.modal-backdrop,.toast,.ai-panel,.ai-bubble,.table-wrap tbody tr{animation:none!important;transform:none!important}
+}
