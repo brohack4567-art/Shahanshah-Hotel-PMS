@@ -13,3 +13,5 @@ jobs:
           node-version: 22
       - name: Check browser module syntax
         run: node --check app.js
+      - name: Parse and bundle with esbuild for exact diagnostics
+        run: npx --yes esbuild app.js --bundle --format=esm --platform=browser --outfile=/tmp/shahanshah-app-check.js
