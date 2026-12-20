@@ -295,10 +295,16 @@ function installShahanshahAI(){
     try{
       const requestBody=JSON.stringify({messages:requestHistory,aiMode:data.aiMode||"smart",workspaceContext:buildAIWorkspaceContext()});
       const callAI=async(forceRefresh=false)=>{
-        const token=await getIdToken(user,forceRefresh);
+        // Always read Firebase's live auth state instead of relying on the
+        // workspace's captured user object, which can become stale after auth changes.
+        const activeUser=auth?.currentUser;
+        if(!activeUser)throw new Error("Your Firebase session is not active. Sign out, sign in, then reopen Shahanshah AI.");
+        const token=await getIdToken(activeUser,forceRefresh);
+        if(typeof token!=="string"||!token.trim())throw new Error("Firebase did not provide an ID token. Check your connection and sign in again.");
         return fetch(SHAHANSHAH_AI_ENDPOINT,{
           method:"POST",
-          headers:{"content-type":"application/json","authorization":"Bearer "+token},
+          credentials:"same-origin",
+          headers:{"content-type":"application/json","authorization":"Bearer "+token.trim()},
           body:requestBody,
           signal:AbortSignal.timeout(50000)
         });
