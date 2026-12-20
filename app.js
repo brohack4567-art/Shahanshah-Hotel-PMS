@@ -194,15 +194,24 @@ function installShahanshahAI(){
   function addBubble(text,who){const el=document.createElement("div");el.className="ai-bubble "+(who==="user"?"ai-user":"ai-bot");el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight}
   async function send(text){
     text=String(text||"").trim();if(!text||aiBusy)return;
-    if(SHAHANSHAH_AI_ENDPOINT.includes("YOUR-WORKER")){addBubble("AI backend setup is not finished. Add the Gemini API key in Vercel Environment Variables and redeploy.", "bot");return}
-    aiBusy=true;$("#aiSend").disabled=true;input.value="";addBubble(text,"user");aiHistory.push({role:"user",text});
+    aiBusy=true;$("#aiSend").disabled=true;input.value="";addBubble(text,"user");
+    const requestHistory=[...aiHistory,{role:"user",text}].slice(-12);
     const pending=document.createElement("div");pending.className="ai-bubble ai-bot";pending.textContent="Thinking…";messages.appendChild(pending);messages.scrollTop=messages.scrollHeight;
     try{
       const token=await getIdToken(user);
-      const response=await fetch(SHAHANSHAH_AI_ENDPOINT,{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+token},body:JSON.stringify({messages:aiHistory.slice(-12)})});
-      const result=await response.json();if(!response.ok)throw new Error(result.error||"AI request failed.");
-      const reply=String(result.reply||"No response.");aiHistory.push({role:"model",text:reply});pending.textContent=reply;
-    }catch(e){pending.textContent="Sorry, I couldn't connect: "+e.message}
+      const response=await fetch(SHAHANSHAH_AI_ENDPOINT,{
+        method:"POST",
+        headers:{"content-type":"application/json","authorization":"Bearer "+token},
+        body:JSON.stringify({messages:requestHistory}),
+        signal:AbortSignal.timeout(50000)
+      });
+      let result={};try{result=await response.json()}catch{throw new Error("The AI server returned an unreadable response. Please refresh and try again.")}
+      if(!response.ok)throw new Error(result.error||("AI request failed (HTTP "+response.status+")."));
+      const reply=String(result.reply||"").trim();if(!reply)throw new Error("The AI server returned an empty reply. Please try again.");
+      aiHistory=[...requestHistory,{role:"model",text:reply}].slice(-12);pending.textContent=reply;
+    }catch(e){
+      pending.textContent="Sorry, I couldn't connect: "+(e.name==="TimeoutError"?"The request timed out. Please try again.":e.message||"Please check your connection and try again.");
+    }
     finally{aiBusy=false;$("#aiSend").disabled=false;input.focus()}
   }
   $("#aiForm").onsubmit=e=>{e.preventDefault();send(input.value)};
