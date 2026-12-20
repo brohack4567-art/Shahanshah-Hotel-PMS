@@ -67,6 +67,25 @@ module.exports = async function handler(req, res) {
     if (typeof body === "string") {
       try { body = JSON.parse(body); } catch { body = {}; }
     }
+    const rawContext = body.workspaceContext && typeof body.workspaceContext === "object" ? body.workspaceContext : {};
+    const safeCount = value => Number.isFinite(Number(value)) ? Math.max(0, Math.min(1000000, Math.floor(Number(value)))) : 0;
+    const safeMoney = value => Number.isFinite(Number(value)) ? Math.max(0, Math.min(1000000000, Number(value))) : 0;
+    const safeStatuses = value => {
+      const out = {};
+      if (value && typeof value === "object" && !Array.isArray(value)) {
+        for (const [key, count] of Object.entries(value).slice(0, 12)) out[String(key).slice(0, 40)] = safeCount(count);
+      }
+      return out;
+    };
+    const workspaceContext = {
+      propertyName: String(rawContext.propertyName || "My Property").slice(0, 80),
+      rooms: { total: safeCount(rawContext.rooms?.total), statuses: safeStatuses(rawContext.rooms?.statuses) },
+      reservations: { total: safeCount(rawContext.reservations?.total), statuses: safeStatuses(rawContext.reservations?.statuses), outstandingBalance: safeMoney(rawContext.reservations?.outstandingBalance) },
+      restaurant: { orders: safeCount(rawContext.restaurant?.orders), foodSales: safeMoney(rawContext.restaurant?.foodSales), orderStatuses: safeStatuses(rawContext.restaurant?.orderStatuses), tables: safeCount(rawContext.restaurant?.tables), tableStatuses: safeStatuses(rawContext.restaurant?.tableStatuses) },
+      inventory: { items: safeCount(rawContext.inventory?.items), lowStock: safeCount(rawContext.inventory?.lowStock) },
+      guests: { total: safeCount(rawContext.guests?.total) },
+      menuItems: safeCount(rawContext.menuItems)
+    };
     const incoming = Array.isArray(body.messages) ? body.messages.slice(-12) : [];
     const contents = [];
     for (const item of incoming) {
@@ -93,10 +112,10 @@ module.exports = async function handler(req, res) {
         body: JSON.stringify({
           systemInstruction: {
             parts: [{
-              text: "You are Shahanshah AI, a helpful assistant inside Shahanshah PMS. Reply in Hindi, English, or Hinglish according to the user's language. Be clear and concise. You are currently a read-only conversational assistant: you cannot access or change reservations, guest records, payments, inventory, tables, accounts, or PMS data. Never claim that you performed a PMS action. Do not ask for passwords, API keys, payment card details, or sensitive guest information. For PMS changes, guide the user to the relevant PMS screen."
+              text: "You are Shahanshah AI, a helpful assistant inside Shahanshah PMS. Reply in Hindi, English, or Hinglish according to the user's language. Be clear and concise. You receive a limited aggregate summary of the signed-in account workspace in the user message. Use it to answer operational questions accurately. The summary excludes guest names, phone numbers, emails, booking IDs, and other direct guest identifiers. You are currently read-only: you cannot create, edit, delete, or otherwise change PMS records. Never claim that you performed an action. If the user requests a change, explain that the secure action executor is still being built. Do not ask for passwords, API keys, payment card details, or sensitive guest information."
             }]
           },
-          contents,
+          contents: [...contents, { role: "user", parts: [{ text: "Limited aggregate PMS workspace context (counts and totals only; no direct guest identifiers): " + JSON.stringify(workspaceContext) }] }],
           generationConfig: { maxOutputTokens: 700 }
         }),
         signal: AbortSignal.timeout(45000)
