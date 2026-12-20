@@ -20,7 +20,9 @@ const store=()=>user&&localStorage.setItem("shahanshah-"+user.uid,JSON.stringify
 async function save(){if(!user)return;store();try{await setDoc(doc(db,"accounts",user.uid,"workspace","main"),{data,updatedAt:serverTimestamp()});saveLabel("Synced");$("#syncLabel").textContent="Cloud data synced"}catch(e){saveLabel("Saved locally");$("#syncLabel").textContent="Cloud unavailable · local copy kept"}}
 function dirty(){saveLabel("Saving…");store();clearTimeout(window._saveTimer);window._saveTimer=setTimeout(save,900)}
 function authError(e){return ({ "auth/invalid-credential":"Email or password is incorrect.","auth/email-already-in-use":"This email already has an account.","auth/weak-password":"Use at least 6 characters.","auth/unauthorized-domain":"Add this domain to Firebase Authorized domains."})[e.code]||e.message}
-const googleProvider=new Googlfunction googleAuthMessage(e){
+const googleProvider=new GoogleAuthProvider();
+googleProvider.setCustomParameters({prompt:"select_account"});
+function googleAuthMessage(e){
   const messages={
     "auth/unauthorized-domain":"This website domain is not authorized. Add shahanshah-hotel-pms.vercel.app under Firebase Console → Authentication → Settings → Authorized domains.",
     "auth/operation-not-allowed":"Google sign-in is disabled. Enable Google under Firebase Console → Authentication → Sign-in method.",
@@ -57,9 +59,6 @@ $("#googleSignIn").onclick=async()=>{
     }
   }finally{
     btn.disabled=false;btn.textContent="Continue with Google";
-  }
-};
- Google";
   }
 };
 $("#signOutBtn").onclick=async()=>{const btn=$("#signOutBtn");if(btn.disabled)return;btn.disabled=true;btn.textContent="Signing out…";try{if(unsubscribeWorkspace){unsubscribeWorkspace();unsubscribeWorkspace=null}await signOut(auth);user=null;data=structuredClone(initial);localStorage.removeItem("shahanshah-"+(auth.currentUser?.uid||""));$("#appView").classList.add("hidden");$("#authView").classList.remove("hidden");$("#authMessage").textContent="Signed out successfully."}catch(e){console.error("Shahanshah sign-out failed:",e);$("#authMessage").textContent="Sign out failed: "+(e.message||"Please refresh and try again.")}finally{btn.disabled=false;btn.textContent="Sign out"}};
