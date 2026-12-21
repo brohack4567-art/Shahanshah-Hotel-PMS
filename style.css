@@ -327,3 +327,32 @@ body::before,body::after{z-index:0}
 .topbar,#page{position:relative;z-index:1}
 @media(max-width:720px){.main::after{left:0;top:64px;opacity:.58;background-size:180px 220px,240px 260px,300px 330px,380px 290px}}
 @media(prefers-reduced-motion:reduce){.main::after{animation:none}}
+
+
+/* Professional finishing pass: clearer hierarchy, accessible focus and calmer surfaces */
+:root{--surface:#fff;--surface-soft:#f8fafc;--line-strong:#dce3ec;--ink-soft:#46556a;--focus-ring:0 0 0 3px rgba(216,179,106,.28)}
+button,input,select,textarea{accent-color:#b58a45}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:0;box-shadow:var(--focus-ring)}
+button:disabled{cursor:not-allowed;opacity:.58;filter:saturate(.7)}
+.panel,.stat,.quick-card,.room-card,.food-card,.dining-table,.kitchen-card{
+ border-color:var(--line-strong);
+ box-shadow:0 5px 18px rgba(20,35,55,.045);
+}
+.panel{border-radius:15px}
+.panel-head{gap:12px}
+.page-head h1,.page-head h2{letter-spacing:-.025em}
+.page-head p{color:var(--ink-soft)}
+.table-wrap{border:1px solid var(--line-strong);border-radius:12px;overflow:auto;background:#fff}
+table th{background:#f5f7fa;color:#59677a;font-size:10px;letter-spacing:.055em;text-transform:uppercase}
+table td{color:#29374a}
+table tbody tr:hover{background:#fbf8f1}
+input,select,textarea{transition:border-color .18s ease,box-shadow .18s ease}
+@media(max-width:720px){
+ .topbar{padding-left:14px;padding-right:14px}
+ .page{padding-left:14px;padding-right:14px}
+ .panel{border-radius:12px}
+ .table-wrap{-webkit-overflow-scrolling:touch}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition:none!important}
+}
