@@ -66,6 +66,7 @@ $("#switchBtn").onclick=()=>{signup=!signup;$("#authSubmit").textContent=signup?
 $("#authForm").onsubmit=async e=>{e.preventDefault();const submit=$("#authSubmit"),message=$("#authMessage");if(!auth){message.textContent=firebaseInitError?"Firebase initialization failed: "+firebaseInitError:"Firebase is still initializing. Wait a few seconds and try again.";return}if(submit.disabled)return;submit.disabled=true;submit.textContent=signup?"Creating account…":"Signing in…";message.textContent="Connecting securely…";try{const email=$("#authEmail").value.trim(),pw=$("#authPassword").value;if(!email||!pw)throw new Error("Enter your email and password.");if(signup)await createUserWithEmailAndPassword(auth,email,pw);else await signInWithEmailAndPassword(auth,email,pw);message.textContent="Login successful. Opening your workspace…"}catch(err){console.error("Shahanshah authentication failed:",err);message.textContent=authError(err)}finally{submit.disabled=false;submit.textContent=signup?"Create account":"Sign in"}};
 $("#forgotBtn").onclick=async()=>{if(!auth||!$("#authEmail").value.trim()){ $("#authMessage").textContent="Enter your email first.";return}try{await sendPasswordResetEmail(auth,$("#authEmail").value.trim());$("#authMessage").textContent="Password reset email sent."}catch(e){$("#authMessage").textContent=authError(e)}};
 async function enter(u){
+  setupMobileNavigation();
   user=u;
   installShahanshahAI();
   $("#authView").classList.add("hidden");
@@ -490,5 +491,20 @@ async function send(text){
   };
 }
 
-async function init(){window.__shahanshahInitState="firebase-initializing";if(!configured){window.__shahanshahInitState="config-missing";$("#authMessage").textContent="Setup required: add Firebase config in app.js. See README.md.";return}try{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);window.__shahanshahInitState="firebase-ready";try{const redirectResult=await getRedirectResult(auth);if(redirectResult?.user)$("#authMessage").textContent="Google sign-in successful. Opening your workspace…"}catch(e){console.error("Google redirect result failed:",e);$("#authMessage").textContent=googleAuthMessage(e)}onAuthStateChanged(auth,u=>{if(u)enter(u);else{$("#appView").classList.add("hidden");$("#authView").classList.remove("hidden")}})}catch(e){firebaseInitError=(e.code?e.code+": ":"")+(e.message||String(e));window.__shahanshahInitState="firebase-failed";console.error("Shahanshah Firebase initialization failed:",e);$("#authMessage").textContent="Firebase initialization failed: "+firebaseInitError}}
+async function setupMobileNavigation(){
+  const sidebar=$("#sidebar"),overlay=$("#sidebarOverlay"),topLeft=document.querySelector(".top-left");
+  if(!sidebar||!overlay||!topLeft||$("#mobileMenuBtn"))return;
+  const toggle=document.createElement("button");
+  toggle.type="button";toggle.id="mobileMenuBtn";toggle.className="mobile-menu-btn";
+  toggle.setAttribute("aria-label","Open navigation");toggle.setAttribute("aria-expanded","false");toggle.textContent="☰";
+  topLeft.insertBefore(toggle,topLeft.firstChild);
+  const close=()=>{sidebar.classList.remove("open");overlay.classList.remove("visible");toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-label","Open navigation")};
+  toggle.onclick=()=>{const open=!sidebar.classList.contains("open");sidebar.classList.toggle("open",open);overlay.classList.toggle("visible",open);toggle.setAttribute("aria-expanded",String(open));toggle.setAttribute("aria-label",open?"Close navigation":"Open navigation")};
+  overlay.onclick=close;
+  sidebar.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",close));
+  const closeButton=$("#sidebarClose");if(closeButton)closeButton.onclick=close;
+  document.addEventListener("keydown",event=>{if(event.key==="Escape")close()});
+  window.addEventListener("resize",()=>{if(window.innerWidth>720)close()});
+}
+function init(){window.__shahanshahInitState="firebase-initializing";if(!configured){window.__shahanshahInitState="config-missing";$("#authMessage").textContent="Setup required: add Firebase config in app.js. See README.md.";return}try{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);window.__shahanshahInitState="firebase-ready";try{const redirectResult=await getRedirectResult(auth);if(redirectResult?.user)$("#authMessage").textContent="Google sign-in successful. Opening your workspace…"}catch(e){console.error("Google redirect result failed:",e);$("#authMessage").textContent=googleAuthMessage(e)}onAuthStateChanged(auth,u=>{if(u)enter(u);else{$("#appView").classList.add("hidden");$("#authView").classList.remove("hidden")}})}catch(e){firebaseInitError=(e.code?e.code+": ":"")+(e.message||String(e));window.__shahanshahInitState="firebase-failed";console.error("Shahanshah Firebase initialization failed:",e);$("#authMessage").textContent="Firebase initialization failed: "+firebaseInitError}}
 init();
