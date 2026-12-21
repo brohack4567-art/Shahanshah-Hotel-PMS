@@ -319,7 +319,7 @@ function buildAIWorkspaceContext(){
 function executeShahanshahTool(call){
  const a=call.args||{},audit=(action,summary)=>{data.aiAudit=Array.isArray(data.aiAudit)?data.aiAudit:[];data.aiAudit.push({action,summary,at:new Date().toISOString(),mode:"maximum"});if(data.aiAudit.length>500)data.aiAudit=data.aiAudit.slice(-500)};
  const findBooking=id=>data.bookings.find(b=>String(b.id).toLowerCase()===String(id||"").trim().toLowerCase());
- const validDate=v=>/^\\d{4}-\\d{2}-\\d{2}$/.test(String(v||""))&&!Number.isNaN(Date.parse(String(v)+"T00:00:00"));
+ const validDate=v=>/^\${ch}{4}-\${ch}{2}-\${ch}{2}$/.test(String(v||""))&&!Number.isNaN(Date.parse(String(v)+"T00:00:00"));
  const refresh=p=>{dirty();render(p)};
  if(call.name==="get_hotel_overview")return {rooms:data.rooms.length,availableRooms:data.rooms.filter(r=>r.status==="Available").length,occupiedRooms:data.rooms.filter(r=>r.status==="Occupied").length,reservations:data.bookings.length,checkedIn:data.bookings.filter(b=>b.status==="Checked in").length,checkedOut:data.bookings.filter(b=>b.status==="Checked out").length,outstanding:data.bookings.reduce((n,b)=>n+Math.max(0,bookingTotal(b)-Number(b.paid||0)),0),paymentsReceived:data.bookings.reduce((n,b)=>n+Number(b.paid||0),0),restaurantOrders:data.orders.length,restaurantSales:data.orders.reduce((n,o)=>n+Number(o.total||0),0),lowStock:data.inventory.filter(x=>Number(x.qty||0)<=Number(x.min||0)).length};
  if(call.name==="get_low_stock")return data.inventory.filter(x=>Number(x.qty||0)<=Number(x.min||0)).map(x=>({item:x.name,quantity:x.qty,minimum:x.min,unit:x.unit}));
@@ -337,7 +337,7 @@ function executeShahanshahTool(call){
 }
 function runSmartOperatorCommand(text){
   const value=String(text||"").trim();
-  let m=value.match(/^create\\s+room\\s+([a-z0-9-]+)\\s+type\\s+(.+?)\\s+rate\\s+(\\d+(?:\\.\\d{1,2})?)$/i);
+  let m=value.match(/^create\${ch}+room\${ch}+([a-z0-9-]+)\${ch}+type\${ch}+(.+?)\${ch}+rate\${ch}+(\${ch}+(?:\${ch}\${ch}{1,2})?)$/i);
   if(m){
     const [,id,type,rateText]=m,rate=Number(rateText);
     if(data.rooms.some(r=>String(r.id).toLowerCase()===id.toLowerCase()))return "That room number already exists.";
@@ -347,7 +347,7 @@ function runSmartOperatorCommand(text){
     data.aiAudit.push({action:"create_room",summary:"Created room "+id,at:new Date().toISOString(),mode:data.aiMode||"smart"});
     dirty();render("rooms");return "Room "+id+" created successfully and marked Available.";
   }
-  m=value.match(/^book\\s+room\\s+([a-z0-9-]+)\\s+for\\s+(.+?)\\s+from\\s+(\\d{4}-\\d{2}-\\d{2})\\s+to\\s+(\\d{4}-\\d{2}-\\d{2})\\s+amount\\s+(\\d+(?:\\.\\d{1,2})?)$/i);
+  m=value.match(/^book\${ch}+room\${ch}+([a-z0-9-]+)\${ch}+for\${ch}+(.+?)\${ch}+from\${ch}+(\${ch}{4}-\${ch}{2}-\${ch}{2})\${ch}+to\${ch}+(\${ch}{4}-\${ch}{2}-\${ch}{2})\${ch}+amount\${ch}+(\${ch}+(?:\${ch}\${ch}{1,2})?)$/i);
   if(m){
     const [,roomId,guest,checkin,checkout,amountText]=m,amount=Number(amountText),room=data.rooms.find(r=>String(r.id).toLowerCase()===roomId.toLowerCase());
     if(!room)return "I couldn't find that room. Create the room first.";
@@ -362,7 +362,7 @@ function runSmartOperatorCommand(text){
     data.aiAudit.push({action:"create_booking",summary:"Reserved room "+room.id+" for "+guest.trim(),at:new Date().toISOString(),mode:data.aiMode||"smart"});
     dirty();render("bookings");return "Reservation "+booking.id+" created for "+guest.trim()+".";
   }
-  m=value.match(/^create\\s+table\\s+(\\d+)\\s+seats\\s+(\\d+)$/i);
+  m=value.match(/^create\${ch}+table\${ch}+(\${ch}+)\${ch}+seats\${ch}+(\${ch}+)$/i);
   if(m){
     const id=Number(m[1]),seats=Number(m[2]);
     if(data.tables.some(t=>Number(t.id)===id))return "That table number already exists.";
@@ -372,7 +372,7 @@ function runSmartOperatorCommand(text){
     data.aiAudit.push({action:"create_table",summary:"Created table "+id,at:new Date().toISOString(),mode:data.aiMode||"smart"});
     dirty();render("tables");return "Table "+id+" created successfully.";
   }
-  m=value.match(/^add\\s+order\\s+(\\d+)\\s*x?\\s+(.+?)\\s+for\\s+table\\s+(\\d+)$/i);
+  m=value.match(/^add\${ch}+order\${ch}+(\${ch}+)\${ch}*x?\${ch}+(.+?)\${ch}+for\${ch}+table\${ch}+(\${ch}+)$/i);
   if(m){
     const qty=Number(m[1]),name=m[2].trim(),tableId=m[3],item=data.menu.find(x=>String(x.name).toLowerCase()===name.toLowerCase()),table=data.tables.find(x=>String(x.id)===String(tableId));
     if(!item)return "I couldn't find that exact dish in your menu. Add it to Food menu first.";
