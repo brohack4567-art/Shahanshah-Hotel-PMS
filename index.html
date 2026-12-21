@@ -64,6 +64,6 @@ window.addEventListener("error",function(e){var m=document.getElementById("authM
 window.addEventListener("unhandledrejection",function(e){var m=document.getElementById("authMessage");if(m)m.textContent="Startup promise error: "+(e.reason&&e.reason.message?e.reason.message:String(e.reason||"Unknown error"));});
 </script>
 <script type="module">
-import("./app-v18.js?v=22").catch(function(error){clearTimeout(window.__shahanshahModuleWatchdog);var m=document.getElementById("authMessage");var detail=(error&&error.stack)?error.stack:(error&&error.message?error.message:String(error));if(m)m.textContent="App startup failed: "+detail;console.error("Shahanshah app module failed to load:",error);});
+import("./app-v18.js?v=23").catch(function(error){clearTimeout(window.__shahanshahModuleWatchdog);var m=document.getElementById("authMessage");var detail=(error&&error.stack)?error.stack:(error&&error.message?error.message:String(error));if(m)m.textContent="App startup failed: "+detail;console.error("Shahanshah app module failed to load:",error);});
 </script>
 </body></html>
