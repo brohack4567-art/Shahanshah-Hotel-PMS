@@ -17,8 +17,8 @@ function normalizeWorkspace(){for(const key of ["rooms","guests","bookings","men
 const notify=s=>{$("#toastHost").innerHTML='<div class="toast">'+safe(s)+'</div>';setTimeout(()=>$("#toastHost").innerHTML="",2500)};
 const saveLabel=s=>$("#saveState").textContent="● "+s;
 const store=()=>{if(!user)return false;try{localStorage.setItem("shahanshah-"+user.uid,JSON.stringify(data));return true}catch(e){console.warn("Local backup unavailable; cloud save will continue.",e);return false}};
-async function save(){if(!user)return;store();try{await setDoc(doc(db,"accounts",user.uid,"workspace","main"),{data,updatedAt:serverTimestamp()});saveLabel("Synced");$("#syncLabel").textContent="Cloud data synced"}catch(e){saveLabel("Saved locally");$("#syncLabel").textContent="Cloud unavailable · local copy kept"}}
-function dirty(){saveLabel("Saving…");store();clearTimeout(window._saveTimer);window._saveTimer=setTimeout(save,900)}
+async function save(){if(!user)return;const localSaved=store();window._saveInFlight=true;try{await setDoc(doc(db,"accounts",user.uid,"workspace","main"),{data,updatedAt:serverTimestamp()});saveLabel("Synced");$("#syncLabel").textContent="Cloud data synced"}catch(e){saveLabel(localSaved?"Saved locally":"Save failed");$("#syncLabel").textContent=localSaved?"Cloud unavailable · local copy kept":"Cloud and local save failed · retry required";console.error("Workspace save failed",e)}finally{window._saveInFlight=false}}
+function dirty(){saveLabel("Saving…");store();clearTimeout(window._saveTimer);window._saveTimer=setTimeout(()=>{window._saveTimer=null;save()},900)}
 function authError(e){return ({ "auth/invalid-credential":"Email or password is incorrect.","auth/email-already-in-use":"This email already has an account.","auth/weak-password":"Use at least 6 characters.","auth/unauthorized-domain":"Add this domain to Firebase Authorized domains."})[e.code]||e.message}
 const googleProvider=new GoogleAuthProvider();
 googleProvider.setCustomParameters({prompt:"select_account"});
@@ -102,7 +102,7 @@ async function enter(u){
     unsubscribeWorkspace=onSnapshot(doc(db,"accounts",u.uid,"workspace","main"),snap=>{
       if(!snap.exists())return;
       // Do not replace edits that are still waiting in the debounce queue.
-      if(window._saveTimer)return;
+      if(window._saveTimer||window._saveInFlight)return;
       const cloud=snap.data()?.data;
       if(cloud&&typeof cloud==="object"){
         data={...structuredClone(initial),...cloud};
