@@ -337,7 +337,7 @@ function executeShahanshahTool(call){
 }
 function runSmartOperatorCommand(text){
   const value=String(text||"").trim();
-  let m=value.match(/^create\s+room\s+([a-z0-9-]+)\s+type\s+(.+?)\s+rate\s+(\d+(?:\.\\d{1,2})?)$/i);
+  let m=value.match(/^create\s+room\s+([a-z0-9-]+)\s+type\s+(.+?)\s+rate\s+(\d+(?:\.\d{1,2})?)$/i);
   if(m){
     const [,id,type,rateText]=m,rate=Number(rateText);
     if(data.rooms.some(r=>String(r.id).toLowerCase()===id.toLowerCase()))return "That room number already exists.";
@@ -347,7 +347,7 @@ function runSmartOperatorCommand(text){
     data.aiAudit.push({action:"create_room",summary:"Created room "+id,at:new Date().toISOString(),mode:data.aiMode||"smart"});
     dirty();render("rooms");return "Room "+id+" created successfully and marked Available.";
   }
-  m=value.match(/^book\s+room\s+([a-z0-9-]+)\s+for\s+(.+?)\s+from\s+(\\d{4}-\\d{2}-\\d{2})\s+to\s+(\\d{4}-\\d{2}-\\d{2})\s+amount\s+(\d+(?:\.\\d{1,2})?)$/i);
+  m=value.match(/^book\s+room\s+([a-z0-9-]+)\s+for\s+(.+?)\s+from\s+(\d{4}-\d{2}-\d{2})\s+to\s+(\d{4}-\d{2}-\d{2})\s+amount\s+(\d+(?:\.\d{1,2})?)$/i);
   if(m){
     const [,roomId,guest,checkin,checkout,amountText]=m,amount=Number(amountText),room=data.rooms.find(r=>String(r.id).toLowerCase()===roomId.toLowerCase());
     if(!room)return "I couldn't find that room. Create the room first.";
@@ -372,7 +372,7 @@ function runSmartOperatorCommand(text){
     data.aiAudit.push({action:"create_table",summary:"Created table "+id,at:new Date().toISOString(),mode:data.aiMode||"smart"});
     dirty();render("tables");return "Table "+id+" created successfully.";
   }
-  m=value.match(/^add\s+order\s+(\d+)\\s*x?\s+(.+?)\s+for\s+table\s+(\d+)$/i);
+  m=value.match(/^add\s+order\s+(\d+)\s*x?\s+(.+?)\s+for\s+table\s+(\d+)$/i);
   if(m){
     const qty=Number(m[1]),name=m[2].trim(),tableId=m[3],item=data.menu.find(x=>String(x.name).toLowerCase()===name.toLowerCase()),table=data.tables.find(x=>String(x.id)===String(tableId));
     if(!item)return "I couldn't find that exact dish in your menu. Add it to Food menu first.";
