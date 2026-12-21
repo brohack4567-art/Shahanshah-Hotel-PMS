@@ -9,14 +9,14 @@ clearTimeout(window.__shahanshahModuleWatchdog);
 const firebaseConfig={apiKey:"AIzaSyBExiYEbGBH-FPSPhHe9ZSp2TVN8EHbIrU",authDomain:"shanshah-pms.firebaseapp.com",projectId:"shanshah-pms",storageBucket:"shanshah-pms.firebasestorage.app",messagingSenderId:"166829896312",appId:"1:166829896312:web:8d5a14eacb394376c6f38d",measurementId:"G-8VYQ80T53Z"};
 const configured=!Object.values(firebaseConfig).some(v=>String(v).includes("YOUR_"));
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const date=()=>new Date().toISOString().slice(0,10), bookingTotal=b=>Number(b.amount||0)+(Array.isArray(b.extraCharges)?b.extraCharges.reduce((n,x)=>n+Math.max(0,Number(x.amount||0)),0):0), money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
+const date=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}, bookingTotal=b=>Number(b.amount||0)+(Array.isArray(b.extraCharges)?b.extraCharges.reduce((n,x)=>n+Math.max(0,Number(x.amount||0)),0):0), money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const initial={propertyName:"My Property",propertyAddress:"",propertyPhone:"",rooms:[],guests:[],bookings:[],menu:[],orders:[],inventory:[],tables:[],aiMode:"maximum",gst:{registration:"unregistered",gstin:"",legalName:"",state:"Rajasthan",premises:"unknown",priceMode:"inclusive",roomBelow7500Rate:5,roomAbove7500Rate:18}};
 let data=structuredClone(initial),auth=null,db=null,user=null,signup=false,cart=[],active="dashboard",selectedTable="",unsubscribeWorkspace=null,migrationRows=[],migrationFileName="",firebaseInitError="";
 function normalizeWorkspace(){for(const key of ["rooms","guests","bookings","menu","orders","inventory","tables"])if(!Array.isArray(data[key]))data[key]=[];if(!["smart","trusted","maximum"].includes(data.aiMode))data.aiMode="maximum";data.gst={...initial.gst,...(data.gst||{})}}
 const notify=s=>{$("#toastHost").innerHTML='<div class="toast">'+safe(s)+'</div>';setTimeout(()=>$("#toastHost").innerHTML="",2500)};
 const saveLabel=s=>$("#saveState").textContent="● "+s;
-const store=()=>user&&localStorage.setItem("shahanshah-"+user.uid,JSON.stringify(data));
+const store=()=>{if(!user)return false;try{localStorage.setItem("shahanshah-"+user.uid,JSON.stringify(data));return true}catch(e){console.warn("Local backup unavailable; cloud save will continue.",e);return false}};
 async function save(){if(!user)return;store();try{await setDoc(doc(db,"accounts",user.uid,"workspace","main"),{data,updatedAt:serverTimestamp()});saveLabel("Synced");$("#syncLabel").textContent="Cloud data synced"}catch(e){saveLabel("Saved locally");$("#syncLabel").textContent="Cloud unavailable · local copy kept"}}
 function dirty(){saveLabel("Saving…");store();clearTimeout(window._saveTimer);window._saveTimer=setTimeout(save,900)}
 function authError(e){return ({ "auth/invalid-credential":"Email or password is incorrect.","auth/email-already-in-use":"This email already has an account.","auth/weak-password":"Use at least 6 characters.","auth/unauthorized-domain":"Add this domain to Firebase Authorized domains."})[e.code]||e.message}
