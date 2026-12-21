@@ -281,3 +281,27 @@ body::before,body::after{z-index:0}
  100%{background-position:15% 100%}
 }
 @media(prefers-reduced-motion:reduce){.main{animation:none!important}}
+
+
+/* High-visibility ambient motion: fixed behind the workspace, not hidden by body layers */
+.main{position:relative;isolation:isolate;background:#eef1f5!important}
+.main::before{
+ content:"";position:fixed;left:255px;right:0;top:72px;bottom:0;z-index:-1;pointer-events:none;
+ background:
+  radial-gradient(ellipse 48% 42% at 12% 18%,rgba(218,166,72,.34),transparent 72%),
+  radial-gradient(ellipse 42% 48% at 88% 28%,rgba(75,139,205,.28),transparent 72%),
+  radial-gradient(ellipse 50% 44% at 65% 92%,rgba(190,143,63,.25),transparent 72%),
+  linear-gradient(125deg,#f4f0e7 0%,#eaf0f8 48%,#f5eee0 100%);
+ background-size:150% 150%;
+ animation:shahanshah-visible-ambient 11s ease-in-out infinite alternate;
+}
+.topbar,#page{position:relative;z-index:1}
+@keyframes shahanshah-visible-ambient{
+ 0%{background-position:0% 0%;filter:saturate(1)}
+ 50%{background-position:100% 55%;filter:saturate(1.25)}
+ 100%{background-position:15% 100%;filter:saturate(1.08)}
+}
+@media(max-width:720px){
+ .main::before{left:0;top:64px;background-size:180% 180%}
+}
+@media(prefers-reduced-motion:reduce){.main::before{animation:none}}
