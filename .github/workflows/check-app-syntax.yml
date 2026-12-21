@@ -12,6 +12,10 @@ jobs:
         with:
           node-version: 22
       - name: Check browser module syntax
-        run: node --check app.js
-      - name: Parse and bundle with esbuild for exact diagnostics
-        run: npx --yes esbuild app.js --bundle --format=esm --platform=browser --outfile=/tmp/shahanshah-app-check.js
+        run: |
+          node --check app.js
+          node --check app-v18.js
+          node --check api/chat.js
+          node --check api/health.js
+      - name: Parse and bundle the actual browser entry module
+        run: npx --yes esbuild app-v18.js --bundle --format=esm --platform=browser --outfile=/tmp/shahanshah-app-check.js
