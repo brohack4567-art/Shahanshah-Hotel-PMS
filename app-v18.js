@@ -146,13 +146,19 @@ function printThermalDocument(title,body){
 }
 function printKOT(orderId){
   const o=data.orders.find(x=>String(x.id)===String(orderId));if(!o)return;
-  const items=(o.items||[]).map(i=>'<tr><td>'+safe(i.name)+'</td><td>'+safe(i.qty)+'</td><td>'+safe(i.note||"—")+'</td></tr>').join("");
-  printThermalDocument("KITCHEN ORDER TICKET",'<div class="meta"><div><b>ORDER:</b> '+safe(o.id)+'<br><b>SERVICE:</b> '+(o.room?"Room service":"Restaurant")+'<br><b>TABLE / ROOM:</b> '+safe(o.room||o.table||"Counter")+'</div><div><b>TIME:</b> '+safe(new Date(o.createdAt||Date.now()).toLocaleString())+'<br><b>STATUS:</b> '+safe(o.status||"New")+'</div></div><table class="thermal-kot"><thead><tr><th>ITEM</th><th>QTY</th><th>NOTES</th></tr></thead><tbody>'+items+'</tbody></table><h3 class="center">★ PREPARE ORDER ★</h3>');
+  const orderItems=Array.isArray(o.items)?o.items:[];
+  const items=orderItems.map(i=>'<tr><td><b>'+safe(i.name||"Food item")+'</b></td><td>'+safe(i.qty||0)+'</td><td>'+safe(i.note||"—")+'</td></tr>').join("");
+  const itemCount=orderItems.reduce((n,i)=>n+Math.max(0,Number(i.qty)||0),0);
+  printThermalDocument("KITCHEN ORDER TICKET",'<div class="meta"><div><b>ORDER:</b> '+safe(o.id)+'<br><b>SERVICE:</b> '+(o.room?"Room service":o.table==="Counter"?"Takeaway / Counter":"Restaurant")+'<br><b>TABLE / ROOM:</b> '+safe(o.room?"Room "+o.room:o.table||"Counter")+'</div><div><b>TIME:</b> '+safe(new Date(o.createdAt||Date.now()).toLocaleString())+'<br><b>STATUS:</b> '+safe(o.status||"New")+'</div></div><table class="thermal-kot"><thead><tr><th>FOOD ITEM</th><th>QTY</th><th>INSTRUCTIONS</th></tr></thead><tbody>'+items+'</tbody></table><div class="total"><div><b>TOTAL ITEMS</b><b>'+itemCount+'</b></div></div><h3 class="center">★ PREPARE ORDER ★</h3>');
 }
 function printFoodBill(orderId){
   const o=data.orders.find(x=>String(x.id)===String(orderId));if(!o)return;
-  const items=(o.items||[]).map(i=>'<tr><td>'+safe(i.name)+'</td><td>'+safe(i.qty)+'</td><td>'+money(i.price)+'</td><td>'+money(Number(i.price||0)*Number(i.qty||0))+'</td></tr>').join("");
-  printThermalDocument(o.gstSnapshot?.status==="calculated"?"GST TAX INVOICE · RESTAURANT":"RESTAURANT / FOOD BILL",'<div class="meta"><div><b>Bill:</b> '+safe(o.id)+'<br><b>Guest:</b> '+safe(o.guestName||"Walk-in guest")+'<br><b>Service:</b> '+(o.room?"Room service":"Restaurant")+'</div><div><b>Table / Room:</b> '+safe(o.room?"Room "+o.room:(o.table==="Counter"?"Counter":o.table))+'<br><b>Date:</b> '+safe(new Date(o.createdAt||Date.now()).toLocaleString())+'</div></div><table class="thermal-food"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>'+items+'</tbody></table>'+gstSummary(o.gstSnapshot)+'<div class="total"><div class="grand"><b>AMOUNT PAYABLE</b><b>'+money(o.total)+'</b></div></div>');
+  const orderItems=Array.isArray(o.items)?o.items:[];
+  const subtotal=orderItems.reduce((n,i)=>n+(Math.max(0,Number(i.price)||0)*Math.max(0,Number(i.qty)||0)),0);
+  const itemCount=orderItems.reduce((n,i)=>n+Math.max(0,Number(i.qty)||0),0);
+  const items=orderItems.map(i=>'<tr><td>'+safe(i.name||"Food item")+'</td><td>'+safe(i.qty||0)+'</td><td>'+money(i.price)+'</td><td>'+money(Math.max(0,Number(i.price)||0)*Math.max(0,Number(i.qty)||0))+'</td></tr>').join("");
+  const payable=Number.isFinite(Number(o.total))?Number(o.total):subtotal;
+  printThermalDocument(o.gstSnapshot?.status==="calculated"?"GST TAX INVOICE · RESTAURANT":"RESTAURANT / FOOD BILL",'<div class="meta"><div><b>Bill:</b> '+safe(o.id)+'<br><b>Guest:</b> '+safe(o.guestName||"Walk-in guest")+'<br><b>Service:</b> '+(o.room?"Room service":o.table==="Counter"?"Takeaway / Counter":"Restaurant")+'</div><div><b>Table / Room:</b> '+safe(o.room?"Room "+o.room:(o.table==="Counter"?"Counter":o.table||"—"))+'<br><b>Date:</b> '+safe(new Date(o.createdAt||Date.now()).toLocaleString())+'</div></div><table class="thermal-food"><thead><tr><th>Food item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>'+items+'</tbody></table><div class="total"><div><span>Total quantity</span><b>'+itemCount+'</b></div><div><span>Food subtotal</span><b>'+money(subtotal)+'</b></div></div>'+gstSummary(o.gstSnapshot)+'<div class="total"><div class="grand"><b>GRAND TOTAL / PAYABLE</b><b>'+money(payable)+'</b></div></div>');
 }
 function printRoomBill(bookingId){
   const b=data.bookings.find(x=>String(x.id)===String(bookingId));if(!b)return;
