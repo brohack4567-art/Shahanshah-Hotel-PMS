@@ -305,3 +305,25 @@ body::before,body::after{z-index:0}
  .main::before{left:0;top:64px;background-size:180% 180%}
 }
 @media(prefers-reduced-motion:reduce){.main::before{animation:none}}
+
+
+/* Floating ambient particles: dots rise from bottom to top */
+.main::after{
+ content:"";position:fixed;left:255px;right:0;top:72px;bottom:0;z-index:0;pointer-events:none;
+ background-image:
+  radial-gradient(circle,rgba(166,119,43,.48) 1.7px,transparent 2.4px),
+  radial-gradient(circle,rgba(72,119,174,.42) 1.4px,transparent 2.2px),
+  radial-gradient(circle,rgba(166,119,43,.34) 2px,transparent 2.8px),
+  radial-gradient(circle,rgba(72,119,174,.32) 1.5px,transparent 2.3px);
+ background-size:150px 190px,210px 240px,280px 310px,360px 270px;
+ background-position:20px 180px,95px 220px,170px 80px,260px 260px;
+ animation:shahanshah-dots-rise 16s linear infinite;
+ opacity:.8;
+}
+@keyframes shahanshah-dots-rise{
+ from{background-position:20px 180px,95px 220px,170px 80px,260px 260px}
+ to{background-position:20px -950px,95px -900px,170px -1050px,260px -850px}
+}
+.topbar,#page{position:relative;z-index:1}
+@media(max-width:720px){.main::after{left:0;top:64px;opacity:.58;background-size:180px 220px,240px 260px,300px 330px,380px 290px}}
+@media(prefers-reduced-motion:reduce){.main::after{animation:none}}
